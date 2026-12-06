@@ -1,14 +1,14 @@
 {
-  "versionCode": 11,
-  "versionName": "1.1",
+  "versionCode": 12,
+  "versionName": "1.2",
   "apkUrl": "https://ultraaccounting-software.onrender.com/safeeye/SafeEye-ChorPakad.apk",
-  "sha256": "c6d99a103bb593b24d341375203b14804917abba3979cddc336aa79a0cb65fe6",
-  "size": 7156528,
+  "sha256": "a8e5f92180378b3cba8b9ac17e09370d91fde47c750808985072061aeeedd1ce",
+  "size": 7161425,
   "minVersion": 0,
   "notes": {
-    "en": "SafeEye 1.1: Yearly ₹299 / Lifetime ₹777 plans, UPI payment.",
-    "hi": "SafeEye 1.1: सालाना ₹299 / लाइफटाइम ₹777 प्लान, UPI पेमेंट।",
-    "bn": "SafeEye 1.1: বার্ষিক ₹299 / লাইফটাইম ₹777 প্ল্যান, UPI পেমেন্ট।"
+    "en": "SafeEye 1.2: 3 front + 2 back photos, 30 s silent recording before the siren, siren pauses 1 min to record the room, siren speaks owner name and address.",
+    "hi": "SafeEye 1.2: 3 सामने + 2 पीछे की फ़ोटो, सायरन से पहले 30 सेकंड चुपचाप रिकॉर्डिंग, सायरन 1 मिनट रुककर आसपास की आवाज़ रिकॉर्ड, सायरन में मालिक का नाम और पता।",
+    "bn": "SafeEye 1.2: সামনের ৩ + পেছনের ২ ছবি, সাইরেনের আগে ৩০ সেকেন্ড চুপচাপ রেকর্ডিং, সাইরেন ১ মিনিট থেমে আশেপাশের শব্দ রেকর্ড, সাইরেনে মালিকের নাম ও ঠিকানা।"
   },
-  "released": "2026-11-20"
+  "released": "2026-12-07"
 }
