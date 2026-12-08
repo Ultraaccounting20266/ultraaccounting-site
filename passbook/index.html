@@ -227,7 +227,7 @@ function dpBuild(c,st,dp,off){const E='\x1b';const a=dpAscii(lines(c,st));const 
   // Olivetti PR2 emulation (PLQ-20 bank mode): ESC l reset, ESC n start, ESC S 5 cut sheet/passbook, ESC # 0 top-edge reference
   const n3=v=>String(Math.max(0,Math.min(999,Math.round(v)))).padStart(3,'0'),n4=v=>String(Math.max(0,Math.min(9999,Math.round(v)))).padStart(4,'0');
   const pc={10:'0',12:'2',15:'3',17:'8'}[cpi]||'0';
-  init=E+'l'+E+'n'+E+'S5'+E+'#0'+E+'a'+pc+(st.bold?E+'(':E+')')+E+'|A'+n3(leftmm/25.4*120);
+  init=E+'n'+E+'l'+E+'n'+E+'S5'+E+'#0'+E+'a'+pc+(st.bold?E+'(':E+')')+E+'|A'+n3(leftmm/25.4*120);
   const ls=Math.max(30,Math.min(120,Math.round((+st.fs||10)*1.25/72*240)));const t0=Math.max(60,Math.round(topmm/25.4*240));
   const ln=a.text.split('\n');let out=E+'L000';ln.forEach((l,i)=>{if(l.trim())out+=E+'/1'+n4(t0+i*ls)+l+'\r'});
   return {data:init+out+(dp.ff?E+'O':''),removed:a.removed,cpi,leftCols:0}}
