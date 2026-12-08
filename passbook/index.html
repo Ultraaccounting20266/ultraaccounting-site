@@ -193,9 +193,80 @@ function maskUid(u){u=String(u||'').replace(/\s/g,'');return u.length>=4?'XXXX X
 function fmtUid(u){u=String(u||'').replace(/\s/g,'').toUpperCase();if(/^X+\d{4}$/.test(u))return 'XXXX XXXX '+u.slice(-4);return u.length===12?u.replace(/(\d{4})(\d{4})(\d{4})/,'$1 $2 $3'):u}
 function cssVars(el,st){el.style.setProperty('--ff',st.ff);el.style.setProperty('--fs',st.fs+'pt');el.style.setProperty('--fw',st.bold?'700':'400');el.style.setProperty('--top',st.top+'mm');el.style.setProperty('--left',st.left+'mm')}
 function prev(c){c=c||CUR;const st=SETK();const pv=$('pv');if(!pv)return;pv.style.width=st.pw+'mm';pv.style.height=st.ph+'mm';pv.innerHTML=`<div class="sheet"></div>`;const sh=pv.firstChild;cssVars(sh,st);sh.textContent=lines(c,st)}
-function doPrint(c){c=c||CUR;grab&&document.querySelector('[data-k]')&&grab();const st=SETK();
+function doPrint(c){c=c||CUR;grab&&document.querySelector('[data-k]')&&grab();
+ if(dpCfg().mode==='usb'){dpRun(c);return}
+ browserPrint(c)}
+// ---------- direct USB print (UltraAccounting Print Helper) ----------
+const DPH='http://127.0.0.1:8765',DPREL='https://github.com/Ultraaccounting20266/ultraaccounting-site/releases/download/print-helper-v1.0/UltraPrintHelper-Setup.exe';
+const DPDEF={mode:'browser',profile:'epson',printer:'',pname:'',cpi:'auto',ff:true,init:'1B 40'};
+let DPLIST=[];
+function dpCfg(){let o={};try{o=JSON.parse(localStorage.getItem('pb_dp')||'{}')}catch(e){}return Object.assign({},DPDEF,o)}
+function dpSave(o){localStorage.setItem('pb_dp',JSON.stringify(o))}
+function dpTok(){return localStorage.getItem('pb_dp_tok')||''}
+function dpOffAll(){try{return JSON.parse(localStorage.getItem('pb_dp_off')||'{}')}catch(e){return {}}}
+function dpOff(id){const o=dpOffAll()[id||'']||{};return {top:+o.top||0,left:+o.left||0}}
+function dpSetOff(id,top,left){const a=dpOffAll();a[id||'']={top:+top||0,left:+left||0};localStorage.setItem('pb_dp_off',JSON.stringify(a))}
+async function dpFetch(path,opt,ms){const ac=new AbortController();const t=setTimeout(()=>ac.abort(),ms||3000);opt=Object.assign({},opt||{});opt.signal=ac.signal;opt.headers=Object.assign({},opt.headers||{});const tk=dpTok();if(tk)opt.headers['X-Helper-Token']=tk;
+ try{const r=await fetch(DPH+path,opt);let j={};try{j=await r.json()}catch(e){}if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.status=r.status;throw e}return j}
+ catch(e){if(e.name==='AbortError'||e instanceof TypeError){const x=new Error('Print Helper not running on this computer');x.status=0;throw x}throw e}finally{clearTimeout(t)}}
+// keep only printable ASCII; returns {text, removed}
+function dpAscii(s){const map={'\u2013':'-','\u2014':'-','\u2018':"'",'\u2019':"'",'\u201C':'"','\u201D':'"','\u20B9':'Rs.','\u00A0':' ','\u2022':'*'};let out='',rm=0;
+ for(const ch of String(s)){if(ch==='\n'||(ch>=' '&&ch<='~')){out+=ch;continue}if(map[ch]){out+=map[ch];continue}
+  const d=ch.normalize('NFKD').replace(/[\u0300-\u036f]/g,'');if(d&&/^[ -~]+$/.test(d)){out+=d;continue}rm++}
+ return {text:out,removed:rm}}
+function dpHex(h){const b=String(h||'').replace(/0x/gi,' ').split(/[\s,]+/).filter(Boolean);let s='';for(const x of b){if(!/^[0-9a-f]{1,2}$/i.test(x))throw new Error('Custom init bytes: "'+x+'" is not hex (example: 1B 40)');s+=String.fromCharCode(parseInt(x,16))}return s}
+function dpCpiOf(dp,st){if(dp.cpi&&dp.cpi!=='auto')return +dp.cpi;const w=120/(+st.fs||10);return [10,12,15,17].reduce((a,b)=>Math.abs(b-w)<Math.abs(a-w)?b:a,10)}
+// Build the raw printer data (8-bit string) from the same front-page lines as Browser Print
+function dpBuild(c,st,dp,off){const E='\x1b';const a=dpAscii(lines(c,st));const cpi=dpCpiOf(dp,st);off=off||{top:0,left:0};
+ const topmm=Math.max(0,(+st.top||0)+(+off.top||0)),leftmm=Math.max(0,(+st.left||0)+(+off.left||0));
+ const lc=Math.round(leftmm/(25.4/cpi));const pad=' '.repeat(lc);let init='',top='';
+ const cpiCmd={10:E+'P',12:E+'M',15:E+'g',17:E+'P\x0f'};
+ if(dp.profile==='custom'){init=dpHex(dp.init);top='\r\n'.repeat(Math.round(topmm/(25.4/6)))}
+ else if(dp.profile==='generic'){init=E+'@'+E+'2'+(cpi===10?E+'P':cpi===12?E+'M':E+'P\x0f')+(st.bold?E+'E':'');top='\r\n'.repeat(Math.round(topmm/(25.4/6)))}
+ else{const ls=Math.max(18,Math.min(90,Math.round((+st.fs||10)*1.25/72*180)));init=E+'@'+E+'x1'+cpiCmd[cpi]+(st.bold?E+'E':'')+E+'3'+String.fromCharCode(ls);
+  let n=Math.round(topmm/25.4*180);while(n>0){const k=Math.min(255,n);top+=E+'J'+String.fromCharCode(k);n-=k}}
+ const body=a.text.split('\n').map(l=>l?pad+l:'').join('\r\n')+'\r\n';
+ return {data:init+top+body+(dp.ff?'\x0c':''),removed:a.removed,cpi,leftCols:lc}}
+async function dpPrint(c,st){const dp=dpCfg();let id=dp.printer;
+ if(!dpTok())throw new Error('Print Helper not connected (Settings > Direct USB Print > Connect)');
+ if(!id){const r=await dpFetch('/printers');if(r.printers&&r.printers.length===1)id=r.printers[0].id;else throw new Error('Select the USB printer in Settings')}
+ const b=dpBuild(c,st,dp,dpOff(id));
+ await dpFetch('/print',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({printer:id,data:b.data,profile:dp.profile,copies:1})},45000);
+ return b}
+function browserPrint(c){const st=SETK();
  $('pageCss').textContent=`@media print{@page{size:${st.pw}mm ${st.ph}mm;margin:0}}`;
  const pa=$('printArea');pa.innerHTML='<div class="sheet"></div>';const sh=pa.firstChild;cssVars(sh,st);sh.textContent=lines(c,st);setTimeout(()=>window.print(),100)}
+async function dpRun(c){const st=SETK();try{const b=await dpPrint(c,st);toast(b.removed?'Sent to USB printer. Note: '+b.removed+' Bengali/non-English letters were left out (Direct USB prints English only).':'Sent to USB printer');dpStat('ok','Last print sent to printer')}
+ catch(e){dpStat('err',e.message);toast('Direct USB print failed: '+e.message+' — using Browser Print');browserPrint(c)}}
+// ---- Settings card ----
+function dpStat(k,t){const el=$('dpSt');if(!el)return;el.innerHTML=`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${k==='ok'?'#16a34a':k==='err'?'#dc2626':'#999'};margin-right:6px"></span>${esc(t)}`}
+function dpCard(){const dp=dpCfg(),of=dpOff(dp.printer);const op=(v,l,cur)=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${l}</option>`;
+ return `<div class="row" style="gap:14px;flex-wrap:wrap"><b>Print mode:</b><label class="rd"><input type="radio" name="dpm" value="browser" ${dp.mode!=='usb'?'checked':''} onchange="dpUi()"> Browser Print</label><label class="rd"><input type="radio" name="dpm" value="usb" ${dp.mode==='usb'?'checked':''} onchange="dpUi()"> Direct USB (Print Helper)</label></div>
+ <div id="dpBox" style="margin-top:8px">
+ <div id="dpSt" style="margin:6px 0">Print Helper: checking…</div>
+ <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="o" onclick="dpCheck()">Check helper</button><button type="button" class="o" onclick="dpPair()">Connect helper</button><a href="${DPREL}" target="_blank" rel="noopener"><button type="button">Download Print Helper</button></a></div>
+ <div class="row" style="margin-top:8px;align-items:end"><label style="flex:1">USB printer<select id="dpPr" onchange="dpPick()"><option value="">${dp.pname?esc(dp.pname):'— press Refresh —'}</option></select></label><button type="button" class="o" onclick="dpRefresh()">Refresh</button></div>
+ <label>Printer profile<select id="dpProf" onchange="dpUi()">${op('epson','Epson PLQ (ESC/P2)',dp.profile)}${op('generic','Generic ESC/P',dp.profile)}${op('custom','Custom',dp.profile)}</select></label>
+ <label id="dpInitW">Custom init bytes (hex)<input id="dpInit" value="${esc(dp.init)}" placeholder="1B 40"></label>
+ <label>Characters per inch<select id="dpCpi">${op('auto','Auto (from font size)',dp.cpi)}${op(10,'10 cpi',dp.cpi)}${op(12,'12 cpi',dp.cpi)}${op(15,'15 cpi',dp.cpi)}${op(17,'17 cpi (condensed)',dp.cpi)}</select></label>
+ <label class="sw"><input type="checkbox" id="dpFf" ${dp.ff?'checked':''} onchange="this.parentNode.querySelector('b').textContent=this.checked?'ON':'OFF'"><span></span>Eject page at end (form feed) <b>${dp.ff?'ON':'OFF'}</b></label>
+ <div class="g2"><label>Printer top offset (mm)<input type="number" step="0.5" id="dpTop" value="${of.top}"></label><label>Printer left offset (mm)<input type="number" step="0.5" id="dpLeft" value="${of.left}"></label></div>
+ <p class="muted" style="margin:4px 0">Offsets are saved for this printer only and are added to "From top / From left" above. Use minus values to move up / left.</p>
+ </div>
+ <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button type="button" onclick="dpSaveUi()">Save</button><button type="button" class="o" onclick="dpTest()">Test Print</button></div>
+ <div class="muted" style="margin-top:8px;line-height:1.6">1. Download and install the Print Helper on this computer (one time). Windows may show "Windows protected your PC": click More info &gt; Run anyway.<br>2. Connect the printer with USB, switch it on, press Connect helper and click <b>Yes</b> on the box that opens on the PC, then Refresh and select the printer.<br>3. New Chrome / Edge may ask once to allow access to devices on your local network — click <b>Allow</b>.<br>Direct USB prints English letters only (Bengali is left out). If the helper is not running or the print fails, Browser Print opens automatically. Settings here are saved on this computer only.</div>`}
+function dpUi(){const m=document.querySelector('input[name=dpm]:checked');const b=$('dpBox');if(b)b.style.opacity=m&&m.value==='usb'?'1':'.55';const p=$('dpProf');const w=$('dpInitW');if(p&&w)w.style.display=p.value==='custom'?'':'none'}
+function dpReadUi(){const dp=dpCfg();const m=document.querySelector('input[name=dpm]:checked');dp.mode=m?m.value:'browser';dp.profile=$('dpProf').value;dp.init=$('dpInit').value.trim()||'1B 40';dp.cpi=$('dpCpi').value;dp.ff=$('dpFf').checked;
+ const s=$('dpPr');if(s&&s.value){dp.printer=s.value;dp.pname=s.options[s.selectedIndex].text}return dp}
+function dpSaveUi(quiet){const dp=dpReadUi();if(dp.profile==='custom'){try{dpHex(dp.init)}catch(e){toast(e.message);return false}}dpSave(dp);if(dp.printer)dpSetOff(dp.printer,$('dpTop').value,$('dpLeft').value);if(!quiet)toast(dp.mode==='usb'?'Saved. Print button now prints directly to USB printer':'Saved. Print uses Browser Print');return true}
+function dpPick(){const s=$('dpPr');const o=dpOff(s.value);$('dpTop').value=o.top;$('dpLeft').value=o.left}
+async function dpCheck(){dpStat('','Print Helper: checking…');try{const r=await dpFetch('/status');if(!r.paired){dpStat('err','Print Helper v'+r.version+' running — not connected yet. Press Connect helper.');return r}dpStat('ok','Print Helper v'+r.version+' running and connected');await dpRefresh(1);return r}
+ catch(e){dpStat('err','Print Helper not found on this computer. Install it with Download Print Helper, then press Check helper.')}}
+async function dpPair(){dpStat('','Click YES on the box that opened on this computer…');try{const r=await dpFetch('/pair',{},120000);if(r.token){localStorage.setItem('pb_dp_tok',r.token);dpStat('ok','Connected to Print Helper');await dpRefresh()}}catch(e){dpStat('err',e.status===0?'Print Helper not found on this computer':'Not connected: '+e.message)}}
+async function dpRefresh(quiet){const s=$('dpPr');if(!s)return;try{const r=await dpFetch('/printers');DPLIST=r.printers||[];const cur=dpCfg().printer;
+ s.innerHTML=DPLIST.length?DPLIST.map(p=>`<option value="${esc(p.id)}" ${p.id===cur?'selected':''}>${esc(p.name+(p.port?' ('+p.port+')':''))}</option>`).join(''):'<option value="">No USB printer found — connect and switch on, then Refresh</option>';
+ dpPick();if(!quiet)toast(DPLIST.length+' USB printer(s) found')}catch(e){if(e.status===401){localStorage.removeItem('pb_dp_tok');dpStat('err','Not connected. Press Connect helper.')}else if(!quiet)toast(e.message)}}
+async function dpTest(){if(!dpSaveUi(1))return;const m=dpCfg();if(m.mode!=='usb'){browserPrint(CUR);return}toast('Sending test print…');await dpRun(CUR)}
 // ---------- settings ----------
 function LST(k){const st=SETK();return (st['l_'+k]&&st['l_'+k].length)?st['l_'+k]:OPT[k]}
 function setView(){hdr();const st=SETK();const fonts=[["'Courier New',monospace",'Courier New'],["Consolas,monospace",'Consolas'],["'Lucida Console',monospace",'Lucida Console'],["Arial,sans-serif",'Arial'],["'Times New Roman',serif",'Times New Roman']];
@@ -214,6 +285,7 @@ function setView(){hdr();const st=SETK();const fonts=[["'Courier New',monospace"
   ${sw('bold','Bold font')}<div class="g2">${n('fs','Font size (pt)',0.5)}${n('colgap','Right column at (characters)')}${n('top','From top (mm)',0.5)}${n('left','From left (mm)',0.5)}${n('pw','Page width (mm)')}${n('ph','Page height (mm)')}</div>
   <div class="row" style="margin-top:10px"><button onclick="saveSet()">Save</button><button class="o" onclick="saveSet(1)">Default</button><button class="o" onclick="doPrint()">Test print</button></div>
   <p class="muted">In the print box choose EPSON PLQ-20, Margins: None, Scale: 100.</p><div id="pv"></div>`,'Print Settings & Preview')}
+ ${dl(dpCard(),'Direct USB Print (Print Helper)')}
  </div><div>${lists.map(lst).join('')}</div><div>
  ${dl(`${t('branch','Branch / BC name')}${t('ifsc','IFSC code')}${t('baddr1','Br. address 1')}${t('baddr2','Br. address 2')}${t('baddr3','Br. address 3 / PIN')}${t('micr','MICR code')}${t('bemail','Br. email')}<div class="row" style="margin-top:10px"><button onclick="saveSet()">Save</button></div>`,'Bc Name And Location')}
  ${dl(`<label>Old password<input id="op" type="password"></label><label>New password (min 6)<input id="np1" type="password"></label><label>Confirm new password<input id="np2" type="password"></label><div class="row" style="margin-top:10px"><button onclick="chgPass()">Change Password</button></div>`,'Change Password')}
@@ -221,7 +293,7 @@ function setView(){hdr();const st=SETK();const fonts=[["'Courier New',monospace"
  ${dl(`<p class="muted">Download all customers to Excel, or import from Excel.</p><button onclick="bkView()">Open Backup / Excel</button>`,'Backup and Restore data')}
  ${dl(`<div style="line-height:1.7">Registered details as of: ${today()}<br>Shop name: <b>${esc(S.name)}</b><br>Shop ID: <b>${esc(S.code)}</b><br>Plan: Passbook Printer<br>Valid till: <b>${days}</b><br><br>For support: Owner, UltraAccounting<br>Call / WhatsApp: <a href="tel:7602292599">7602292599</a></div>`,'Registered Details',1)}
  <button style="width:100%;margin-top:8px;padding:11px" onclick="payView('RENEW')">Renewal</button></div></div>`;
- document.querySelectorAll('[data-s]').forEach(i=>i.oninput=i.onchange=()=>{S.settings=readSet();prev();const b=i.parentNode.querySelector('b');if(i.type==='checkbox'&&b)b.textContent=i.checked?'ON':'OFF'});prev()}
+ document.querySelectorAll('[data-s]').forEach(i=>i.oninput=i.onchange=()=>{S.settings=readSet();prev();const b=i.parentNode.querySelector('b');if(i.type==='checkbox'&&b)b.textContent=i.checked?'ON':'OFF'});prev();dpUi();if(dpCfg().mode==='usb'||dpTok())dpCheck();else dpStat('','Print Helper: not checked yet. Press Check helper.')}
 async function lAdd(k){const v=$('ln_'+k).value.trim().toUpperCase();if(!v)return;const a=[...LST(k)];if(!a.includes(v))a.push(v);await saveList(k,a)}
 async function lDel(k,i){const a=LST(k).filter(Boolean);if(!confirm('Delete '+a[i]+'?'))return;a.splice(i,1);await saveList(k,a)}
 async function saveList(k,a){const o=Object.assign({},SETK(),{['l_'+k]:a});try{await rpc('pb_settings',{p_token:S.token,p_settings:o})}catch(x){if(x.message!=='stop')toast(x.message);return}S.settings=o;saveSess();toast('Saved');setView();const d=[...document.querySelectorAll('details')].find(d=>d.querySelector('#ln_'+k));if(d)d.open=true}
