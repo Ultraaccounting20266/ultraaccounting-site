@@ -1,0 +1,83 @@
+name: Print Helper (Windows build)
+
+on:
+  push:
+    paths:
+      - "print-helper/**"
+      - ".github/workflows/print-helper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  HELPER_VERSION: "1.0.0"
+  RELEASE_TAG: "print-helper-v1.0"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: print-helper
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests
+        run: python -m unittest test_helper -v
+
+      - name: Windows API smoke test (USBPRINT enumeration)
+        run: python -c "import ultra_print_helper as u; print(u.WindowsBackend().list_printers())"
+
+      - name: Build exe (PyInstaller onefile)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller==6.11.1
+          python -m PyInstaller --onefile --noconsole --name UltraPrintHelper ultra_print_helper.py
+
+      - name: Run exe and check /status
+        run: |
+          $p = Start-Process -FilePath "dist\UltraPrintHelper.exe" -PassThru
+          Start-Sleep -Seconds 8
+          $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:8765/status" -Headers @{ Origin = "https://ultraaccounting-software.onrender.com" }
+          Write-Host $r.Content
+          if ($r.Headers["Access-Control-Allow-Origin"] -ne "https://ultraaccounting-software.onrender.com") { throw "CORS header missing" }
+          Stop-Process -Id $p.Id -Force
+
+      - name: Install Inno Setup if missing
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "ISCC not found" }
+
+      - name: Build installer
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVer=$env:HELPER_VERSION" installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UltraPrintHelper
+          path: |
+            print-helper/dist/UltraPrintHelper-Setup.exe
+            print-helper/dist/UltraPrintHelper.exe
+
+      - name: Publish GitHub Release
+        if: github.repository == 'Ultraaccounting20266/ultraaccounting-site' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "UltraAccounting Print Helper $env:HELPER_VERSION - direct USB printing for UltraAccounting Passbook (Windows 10/11). Install UltraPrintHelper-Setup.exe, then in Passbook > Settings choose Print Mode: Direct USB."
+          gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:RELEASE_TAG dist/UltraPrintHelper-Setup.exe dist/UltraPrintHelper.exe --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $env:RELEASE_TAG dist/UltraPrintHelper-Setup.exe dist/UltraPrintHelper.exe --repo $env:GITHUB_REPOSITORY --title "UltraAccounting Print Helper v1.0" --notes "$notes" --target main
+          }
+          if ($LASTEXITCODE -ne 0) { throw "release failed" }
