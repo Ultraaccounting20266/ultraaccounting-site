@@ -224,13 +224,17 @@ function dpBuild(c,st,dp,off){const E='\x1b';const a=dpAscii(lines(c,st));const 
  if(dp.profile==='custom'){init=dpHex(dp.init);top='\r\n'.repeat(Math.round(topmm/(25.4/6)))}
  else if(dp.profile==='generic'){init=E+'@'+E+'2'+(cpi===10?E+'P':cpi===12?E+'M':E+'P\x0f')+(st.bold?E+'E':'');top='\r\n'.repeat(Math.round(topmm/(25.4/6)))}
  else if(dp.profile==='pr2'){
-  // Olivetti PR2 emulation (PLQ-20 bank mode): ESC l reset, ESC n start, ESC S 5 cut sheet/passbook, ESC # 0 top-edge reference
-  const n3=v=>String(Math.max(0,Math.min(999,Math.round(v)))).padStart(3,'0'),n4=v=>String(Math.max(0,Math.min(9999,Math.round(v)))).padStart(4,'0');
-  const pc={10:'0',12:'2',15:'3',17:'8'}[cpi]||'0';
-  init=E+'n'+E+'l'+E+'n'+E+'S5'+E+'#0'+E+'a'+pc+(st.bold?E+'(':E+')')+E+'|A'+n3(leftmm/25.4*120);
-  const ls=Math.max(30,Math.min(120,Math.round((+st.fs||10)*1.25/72*240)));const t0=Math.max(60,Math.round(topmm/25.4*240));
-  const ln=a.text.split('\n');let out=E+'L000';ln.forEach((l,i)=>{if(l.trim())out+=E+'/1'+n4(t0+i*ls)+l+'\r'});
-  return {data:init+out+(dp.ff?E+'O':''),removed:a.removed,cpi,leftCols:0}}
+  // Olivetti PR2 emulation (PLQ-20 bank mode), per Epson PLQ-20 Programming Guide (PR2):
+  // ESC n start (must be first), ESC l error reset, ESC S 5 cut sheet, ESC # 0 top edge reference,
+  // ESC L nnn move down nnn lines (1/6 inch, loads the paper), ESC & nn line space (n/240 inch), text + CR LF, ESC O eject.
+  const n3=v=>String(Math.max(0,Math.min(999,Math.round(v)))).padStart(3,'0'),n2=v=>String(Math.max(1,Math.min(99,Math.round(v)))).padStart(2,'0');
+  const pcpi=cpi<=10?10:cpi<=12?12:16.6,pcmd=pcpi===10?E+'<':pcpi===12?E+'=':E+'>';
+  const ls=Math.round((+st.fs||10)*1.25/72*240);const tl=Math.max(1,Math.round(topmm/(25.4/6)));
+  const pc=' '.repeat(Math.max(0,Math.round(leftmm/(25.4/pcpi))));
+  init=E+'n'+E+'l'+E+'S5'+E+'#0'+pcmd+(st.bold?E+'(':E+')')+E+'L'+n3(tl)+E+'&'+n2(ls);
+  const ln=a.text.split('\n');while(ln.length&&!ln[ln.length-1].trim())ln.pop();
+  const out=ln.map(l=>l.trim()?pc+l+'\r\n':'\n').join('');
+  return {data:init+out+(dp.ff?E+'O':''),removed:a.removed,cpi:pcpi,leftCols:pc.length}}
  else{const ls=Math.max(18,Math.min(90,Math.round((+st.fs||10)*1.25/72*180)));init=E+'@'+E+'x1'+cpiCmd[cpi]+(st.bold?E+'E':'')+E+'3'+String.fromCharCode(ls);
   let n=Math.round(topmm/25.4*180);while(n>0){const k=Math.min(255,n);top+=E+'J'+String.fromCharCode(k);n-=k}}
  const body=a.text.split('\n').map(l=>l?pad+l:'').join('\r\n')+'\r\n';
