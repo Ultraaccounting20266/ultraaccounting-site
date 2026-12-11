@@ -1,15 +1,28 @@
-"""UltraAccounting Print Helper
+"""UltraAccounting Print Helper - core (HTTP API, pairing, USBPRINT fallback)
 
 A tiny local HTTP service (127.0.0.1:8765 only) that lets the UltraAccounting
-Passbook web app send raw text (ESC/P) straight to a USB printer on this PC,
-without the browser print dialog.
+Passbook web app send raw printer bytes (ESC/P, Olivetti PR2) to a printer on
+this PC without the browser print dialog.
 
-USB printers are found through the Windows USBPRINT device interface
-{28d78fad-5a12-11d1-ae5b-0000f803a8c2} (SetupDi API) and written with
-CreateFile + WriteFile on the device path. No libusb, Zadig or WinUSB.
+1.4:
+  * Main print path is the Windows print spooler (spool_backend.py):
+    EnumPrintersW level 2 + StartDocPrinterW(datatype "RAW") + WritePrinter.
+    The USBPRINT device path below ({28d78fad-...}, CreateFile + WriteFile) is
+    kept as a fallback only.
+  * Pair once: the site origin is trusted out of the box, and any other website
+    the user answers "Yes" for is remembered in config.json, so the Yes box is
+    shown only once per website.
+  * CORS preflight answers Chrome Private Network Access / Local Network Access
+    (Access-Control-Allow-Private-Network: true).
+  * Exclusive port bind, so a second helper can never share port 8765.
 
-Only plain Python + ctypes. Works with the Windows inbox "USB Printing Support"
-driver (usbprint.sys); the Epson driver is not required for direct mode.
+Only plain Python + ctypes here (no pywin32).
+
+HTTP API (unchanged from 1.0 - the Passbook page needs no change):
+  GET  /status    {ok, app, version, platform, paired, ...}
+  GET  /pair      {ok, token}
+  GET  /printers  {ok, printers:[{id, name, description, port, model, ...}]}
+  POST /print     {printer, data | data_b64, profile, copies}
 """
 
 import base64
@@ -17,21 +30,25 @@ import json
 import logging
 import os
 import secrets
+import socket
 import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
-VERSION = "1.0.0"
+VERSION = "1.4.0"
 APP_NAME = "UltraPrintHelper"
 HOST = "127.0.0.1"
 PORT = 8765
 SITE_ORIGIN = "https://ultraaccounting-software.onrender.com"
-ALLOWED_ORIGINS = {SITE_ORIGIN}
+ALLOWED_ORIGINS = {SITE_ORIGIN}          # trusted out of the box (no Yes box)
+DEFAULT_PROFILE = "pr2"                  # Olivetti PR2 (Epson PLQ-20/30 in PR2 mode)
+KNOWN_PROFILES = ("pr2", "epson", "generic", "custom", "driver")
 MAX_BODY = 512 * 1024          # 512 KB is far more than a passbook page
 MAX_COPIES = 10
 WRITE_TIMEOUT = 30.0           # seconds
+PAIR_REFUSE_COOLDOWN = 60.0    # after "No", the same website cannot re-open the box for 60 s
 
 IS_WINDOWS = sys.platform == "win32"
 
@@ -79,18 +96,137 @@ def load_or_create_token():
     return t
 
 
+# ---------------------------------------------------------------- config (pair once)
+def normalize_origin(origin):
+    """Return scheme://host[:port] in lower case, or "" if it is not a web origin."""
+    if not origin or not isinstance(origin, str) or origin == "null":
+        return ""
+    try:
+        u = urlparse(origin.strip())
+    except Exception:
+        return ""
+    if u.scheme not in ("http", "https") or not u.hostname:
+        return ""
+    if u.path.strip("/") or u.query or u.fragment or u.username or u.password:
+        return ""
+    host = u.hostname.lower()
+    try:
+        port = u.port
+    except ValueError:
+        return ""
+    default = 443 if u.scheme == "https" else 80
+    return "%s://%s%s" % (u.scheme, host, "" if port in (None, default) else ":%d" % port)
+
+
+def is_localhost_origin(origin):
+    o = normalize_origin(origin)
+    if not o.startswith("http://"):
+        return False
+    return urlparse(o).hostname in ("localhost", "127.0.0.1")
+
+
+class Config:
+    """%APPDATA%\\UltraPrintHelper\\config.json
+
+    {
+      "paired_origins": ["https://other-site.example"],   # websites the user said Yes to
+      "trust_site": true,                                  # site origin needs no Yes box
+      "default_profile": "pr2"                             # used when a request has no profile
+    }
+    """
+
+    DEFAULTS = {"paired_origins": [], "trust_site": True, "default_profile": DEFAULT_PROFILE}
+
+    def __init__(self, path=None):
+        self.path = path or os.path.join(data_dir(), "config.json")
+        self.lock = threading.Lock()
+        self.data = dict(self.DEFAULTS)
+        self.load()
+        # 1.3.1 compatibility: UPH_AUTOPAIR=0 brings the Yes box back for the site too
+        if os.environ.get("UPH_AUTOPAIR") == "0":
+            self.data["trust_site"] = False
+
+    def load(self):
+        try:
+            with open(self.path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict):
+                for k in self.DEFAULTS:
+                    if k in d:
+                        self.data[k] = d[k]
+        except FileNotFoundError:
+            pass
+        except Exception as e:
+            LOG.warning("config.json unreadable (%s) - using defaults", e)
+        po = self.data.get("paired_origins")
+        self.data["paired_origins"] = sorted({normalize_origin(o) for o in po
+                                              if normalize_origin(o)}) if isinstance(po, list) else []
+        if self.data.get("default_profile") not in KNOWN_PROFILES:
+            self.data["default_profile"] = DEFAULT_PROFILE
+
+    def save(self):
+        tmp = self.path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.data, f, indent=2)
+        os.replace(tmp, self.path)
+
+    @property
+    def default_profile(self):
+        return self.data.get("default_profile") or DEFAULT_PROFILE
+
+    def trusted(self, origin):
+        """True when this website may get the token without a Yes box."""
+        o = normalize_origin(origin)
+        if not o:
+            return False
+        if self.data.get("trust_site", True) and o in {normalize_origin(x) for x in ALLOWED_ORIGINS}:
+            return True
+        return o in self.data["paired_origins"]
+
+    def remember(self, origin):
+        o = normalize_origin(origin)
+        if not o:
+            return
+        with self.lock:
+            if o not in self.data["paired_origins"]:
+                self.data["paired_origins"].append(o)
+                self.data["paired_origins"].sort()
+                try:
+                    self.save()
+                except Exception as e:
+                    LOG.warning("Could not save config.json: %s", e)
+        LOG.info("Remembered website %s (no Yes box next time)", o)
+
+    def forget_all(self):
+        with self.lock:
+            self.data["paired_origins"] = []
+            try:
+                self.save()
+            except Exception as e:
+                LOG.warning("Could not save config.json: %s", e)
+        LOG.info("Forgot all remembered websites")
+
+
 # ---------------------------------------------------------------- origin rules
-def origin_allowed(origin):
+def origin_allowed(origin, config=None):
+    """Origins that may use the API (CORS + token): trusted / remembered sites,
+    and http://localhost for local testing. Kept for 1.0 compatibility."""
     if not origin:
         return False
-    if origin in ALLOWED_ORIGINS:
+    if is_localhost_origin(origin):
         return True
-    try:
-        u = urlparse(origin)
-    except Exception:
+    if config is not None:
+        return config.trusted(origin)
+    return normalize_origin(origin) in {normalize_origin(x) for x in ALLOWED_ORIGINS} \
+        and origin == normalize_origin(origin)
+
+
+def origin_pairable(origin):
+    """Origins that may ask for the Yes box: any https website, or localhost."""
+    o = normalize_origin(origin)
+    if not o or o != origin.strip().rstrip("/"):
         return False
-    # local testing only
-    return u.scheme == "http" and u.hostname in ("localhost", "127.0.0.1") and not u.path.strip("/")
+    return o.startswith("https://") or is_localhost_origin(o)
 
 
 def host_allowed(host):
@@ -101,9 +237,34 @@ def host_allowed(host):
     return h in ("127.0.0.1", "localhost")
 
 
+def ask_pairing_box(origin):
+    """Windows Yes/No box for a website that is not trusted yet."""
+    if not IS_WINDOWS:
+        return False
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+    MB_YESNO, MB_ICONQUESTION = 0x4, 0x20
+    MB_TOPMOST, MB_SETFOREGROUND, MB_SYSTEMMODAL = 0x40000, 0x10000, 0x1000
+    IDYES = 6
+    text = ("The website\n\n%s\n\nwants to print on the printers of this computer "
+            "using UltraAccounting Print Helper.\n\nAllow?\n\n(Yes is remembered for this "
+            "website, so you are asked only once.)" % origin)
+    r = user32.MessageBoxW(None, text, "UltraAccounting Print Helper",
+                           MB_YESNO | MB_ICONQUESTION | MB_TOPMOST
+                           | MB_SETFOREGROUND | MB_SYSTEMMODAL)
+    return r == IDYES
+
+
+# ---------------------------------------------------------------- Windows backend
 # ---------------------------------------------------------------- Windows backend
 class WindowsBackend:
-    """USBPRINT enumeration + raw write via ctypes (no pywin32)."""
+    """USBPRINT enumeration + raw write via ctypes (no pywin32).
+
+    In 1.4 this is the FALLBACK path only: it is used for a USB printer that has
+    no Windows print queue, or when the spooler cannot even open/start a job.
+    """
 
     GUID_USBPRINT = "{28d78fad-5a12-11d1-ae5b-0000f803a8c2}"
 
@@ -361,15 +522,7 @@ class WindowsBackend:
         return state["done"]
 
     def ask_pairing(self, origin):
-        MB_YESNO, MB_ICONQUESTION = 0x4, 0x20
-        MB_TOPMOST, MB_SETFOREGROUND, MB_SYSTEMMODAL = 0x40000, 0x10000, 0x1000
-        IDYES = 6
-        text = ("The website\n\n%s\n\nwants to print on the USB printer of this computer "
-                "using UltraAccounting Print Helper.\n\nAllow?" % origin)
-        r = self.user32.MessageBoxW(None, text, "UltraAccounting Print Helper",
-                                    MB_YESNO | MB_ICONQUESTION | MB_TOPMOST
-                                    | MB_SETFOREGROUND | MB_SYSTEMMODAL)
-        return r == IDYES
+        return ask_pairing_box(origin)
 
 
 class NoBackend:
@@ -379,35 +532,74 @@ class NoBackend:
         return []
 
     def write_raw(self, path, data):
-        raise OSError("Direct USB printing works only on Windows")
+        raise OSError("Printing works only on Windows")
 
     def ask_pairing(self, origin):
         return False
 
 
 # ---------------------------------------------------------------- request logic
+PAIR_ROUTES = ("/pair",)
+TOKEN_ROUTES = ("/printers", "/print")
+
+
 class Helper:
-    def __init__(self, backend, token):
+    def __init__(self, backend, token, config=None):
         self.backend = backend
         self.token = token
+        self.config = config if config is not None else Config()
         self.pair_lock = threading.Lock()
         self.print_lock = threading.Lock()
-        self.known = {}  # id -> name, from last /printers
+        self.known = {}       # id -> printer dict, from last /printers
+        self.refused = {}     # origin -> time of last "No"
+
+    # ---- helpers
+    def _cors(self, origin):
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Vary": "Origin",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Content-Type, X-Helper-Token",
+            # Chrome Private Network Access / Local Network Access: a public https
+            # page calling 127.0.0.1 needs this on the preflight answer.
+            "Access-Control-Allow-Private-Network": "true",
+            "Access-Control-Max-Age": "600",
+        }
+
+    def _refresh_known(self):
+        ps = self.backend.list_printers()
+        self.known = {p["id"]: p for p in ps}
+        return ps
+
+    def resolve_printer(self, ref):
+        """Find a printer by id ("spool:<name>", USB device path) or by its Windows
+        name (case-insensitive). Re-reads the printer list once if needed."""
+        for attempt in (0, 1):
+            if attempt or not self.known:
+                try:
+                    self._refresh_known()
+                except Exception as e:
+                    LOG.warning("printer list failed: %s", e)
+            if ref in self.known:
+                return ref
+            low = ref.strip().lower()
+            if low.startswith("spool:"):
+                low = low[6:]
+            for pid, p in self.known.items():
+                if (p.get("name") or "").strip().lower() == low:
+                    return pid
+        return None
 
     # returns (status, headers(dict), body(bytes))
     def handle(self, method, path, headers, body=b""):
-        origin = headers.get("Origin") or headers.get("origin") or ""
+        origin = (headers.get("Origin") or headers.get("origin") or "").strip()
         host = headers.get("Host") or headers.get("host") or ""
-        cors = {}
-        if origin and origin_allowed(origin):
-            cors = {
-                "Access-Control-Allow-Origin": origin,
-                "Vary": "Origin",
-                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-                "Access-Control-Allow-Headers": "Content-Type, X-Helper-Token",
-                "Access-Control-Allow-Private-Network": "true",
-                "Access-Control-Max-Age": "600",
-            }
+        route = urlparse(path).path.rstrip("/") or "/"
+
+        known_origin = bool(origin) and origin_allowed(origin, self.config)
+        pair_only = (bool(origin) and not known_origin and route in PAIR_ROUTES
+                     and origin_pairable(origin))
+        cors = self._cors(origin) if (known_origin or pair_only) else {}
 
         def reply(status, obj):
             h = dict(cors)
@@ -417,11 +609,11 @@ class Helper:
 
         if not host_allowed(host):
             return reply(403, {"ok": False, "error": "bad host"})
-        if origin and not origin_allowed(origin):
-            LOG.warning("Blocked origin %s %s %s", origin, method, path)
-            return reply(403, {"ok": False, "error": "origin not allowed"})
-
-        route = urlparse(path).path.rstrip("/") or "/"
+        if origin and not (known_origin or pair_only):
+            LOG.warning("Blocked origin %s %s %s", origin, method, route)
+            return 403, {"Content-Type": "application/json; charset=utf-8",
+                         "Cache-Control": "no-store"}, \
+                b'{"ok": false, "error": "origin not allowed"}'
 
         if method == "OPTIONS":
             return 204, dict(cors), b""
@@ -429,64 +621,104 @@ class Helper:
         if method == "GET" and route == "/status":
             return reply(200, {"ok": True, "app": APP_NAME, "version": VERSION,
                                "platform": sys.platform,
-                               "paired": self._token_ok(headers)})
+                               "paired": self._token_ok(headers),
+                               "trusted": bool(origin) and self.config.trusted(origin),
+                               "default_profile": self.config.default_profile,
+                               "backend": "spooler-raw"})
 
         if method == "GET" and route == "/pair":
-            if not origin:
-                return reply(403, {"ok": False, "error": "origin required"})
-            if not self.pair_lock.acquire(blocking=False):
-                return reply(409, {"ok": False, "error": "a pairing window is already open"})
-            try:
-                LOG.info("Pairing asked by %s", origin)
-                if self.backend.ask_pairing(origin):
-                    LOG.info("Pairing allowed for %s", origin)
-                    return reply(200, {"ok": True, "token": self.token})
-                LOG.info("Pairing refused for %s", origin)
-                return reply(403, {"ok": False, "error": "refused on the computer"})
-            finally:
-                self.pair_lock.release()
+            return self._pair(origin, reply)
 
-        if route in ("/printers", "/print") and not self._token_ok(headers):
+        if route in TOKEN_ROUTES and not self._token_ok(headers):
             return reply(401, {"ok": False, "error": "not paired"})
 
         if method == "GET" and route == "/printers":
             try:
-                ps = self.backend.list_printers()
+                ps = self._refresh_known()
             except Exception as e:
                 LOG.exception("list printers failed")
                 return reply(500, {"ok": False, "error": str(e)})
-            self.known = {p["id"]: p["name"] for p in ps}
-            return reply(200, {"ok": True, "printers": ps})
+            return reply(200, {"ok": True, "printers": ps,
+                               "default_profile": self.config.default_profile})
 
         if method == "POST" and route == "/print":
-            try:
-                req = json.loads(body.decode("utf-8") or "{}")
-            except Exception:
-                return reply(400, {"ok": False, "error": "bad json"})
-            try:
-                printer, data, copies = self.parse_print(req)
-            except ValueError as e:
-                return reply(400, {"ok": False, "error": str(e)})
-            if not self.known:
-                try:
-                    self.known = {p["id"]: p["name"] for p in self.backend.list_printers()}
-                except Exception:
-                    pass
-            if printer not in self.known:
-                return reply(404, {"ok": False, "error": "printer not found - press Refresh"})
-            with self.print_lock:
-                try:
-                    total = 0
-                    for _ in range(copies):
-                        total += self.backend.write_raw(printer, data)
-                except Exception as e:
-                    LOG.error("Print failed on %s: %s", self.known.get(printer), e)
-                    return reply(502, {"ok": False, "error": str(e)})
-            LOG.info("Printed %d bytes x%d on %s (profile %s)", len(data), copies,
-                     self.known.get(printer), req.get("profile"))
-            return reply(200, {"ok": True, "bytes": total, "copies": copies})
+            return self._print(body, reply)
 
         return reply(404, {"ok": False, "error": "not found"})
+
+    def _pair(self, origin, reply):
+        if not origin:
+            return reply(403, {"ok": False, "error": "origin required"})
+        if self.config.trusted(origin):
+            LOG.info("Pairing: %s is trusted/remembered - no box", origin)
+            return reply(200, {"ok": True, "token": self.token, "remembered": True})
+        last = self.refused.get(origin)
+        if last and time.time() - last < PAIR_REFUSE_COOLDOWN:
+            return reply(429, {"ok": False, "error": "refused on the computer - try again in a minute"})
+        if not self.pair_lock.acquire(blocking=False):
+            return reply(409, {"ok": False, "error": "a pairing window is already open"})
+        try:
+            LOG.info("Pairing asked by %s", origin)
+            if self.backend.ask_pairing(origin):
+                self.config.remember(origin)
+                self.refused.pop(origin, None)
+                LOG.info("Pairing allowed for %s", origin)
+                return reply(200, {"ok": True, "token": self.token, "remembered": True})
+            self.refused[origin] = time.time()
+            LOG.info("Pairing refused for %s", origin)
+            return reply(403, {"ok": False, "error": "refused on the computer"})
+        finally:
+            self.pair_lock.release()
+
+    def _print(self, body, reply):
+        try:
+            req = json.loads(body.decode("utf-8") or "{}")
+            if not isinstance(req, dict):
+                raise ValueError
+        except Exception:
+            return reply(400, {"ok": False, "error": "bad json"})
+        try:
+            printer, data, copies = self.parse_print(req)
+        except ValueError as e:
+            return reply(400, {"ok": False, "error": str(e)})
+        profile = req.get("profile")
+        if not isinstance(profile, str) or not profile.strip():
+            profile = self.config.default_profile
+        profile = profile.strip().lower()
+        pid = self.resolve_printer(printer)
+        if pid is None:
+            return reply(404, {"ok": False, "error": "printer not found - press Refresh"})
+        pname = self.known.get(pid, {}).get("name", pid)
+        warning = ""
+        via = ""
+        with self.print_lock:
+            try:
+                total = 0
+                for _ in range(copies):
+                    r = self._write(pid, data, profile)
+                    if isinstance(r, dict):
+                        total += int(r.get("bytes", 0))
+                        via = r.get("via", via)
+                        warning = r.get("warning") or warning
+                    else:
+                        total += int(r)
+            except Exception as e:
+                LOG.error("Print failed on %s (profile %s): %s", pname, profile, e)
+                return reply(502, {"ok": False, "error": str(e)})
+        LOG.info("Printed %d bytes x%d on %s (profile %s, via %s)%s", len(data), copies,
+                 pname, profile, via or "?", (" WARNING " + warning) if warning else "")
+        out = {"ok": True, "bytes": total, "copies": copies, "printer": pname,
+               "profile": profile}
+        if via:
+            out["via"] = via
+        if warning:
+            out["warning"] = warning
+        return reply(200, out)
+
+    def _write(self, pid, data, profile):
+        if hasattr(self.backend, "write_job"):
+            return self.backend.write_job(pid, data, profile)
+        return self.backend.write_raw(pid, data)
 
     def _token_ok(self, headers):
         t = headers.get("X-Helper-Token") or headers.get("x-helper-token") or ""
@@ -495,7 +727,7 @@ class Helper:
     @staticmethod
     def parse_print(req):
         printer = req.get("printer")
-        if not isinstance(printer, str) or not printer:
+        if not isinstance(printer, str) or not printer.strip():
             raise ValueError("printer missing")
         if "data_b64" in req:
             try:
@@ -536,10 +768,12 @@ def make_handler(helper):
                     n = int(self.headers.get("Content-Length") or 0)
                 except ValueError:
                     n = 0
-                if n > MAX_BODY:
+                if n > MAX_BODY or n < 0:
                     self.send_response(413)
                     self.send_header("Content-Length", "0")
+                    self.send_header("Connection", "close")
                     self.end_headers()
+                    self.close_connection = True
                     return
                 body = self.rfile.read(n) if n else b""
             hd = {k: v for k, v in self.headers.items()}
@@ -568,10 +802,39 @@ def make_handler(helper):
     return H
 
 
+class HelperServer(ThreadingHTTPServer):
+    """Never shares the port with another program.
+
+    http.server.HTTPServer sets SO_REUSEADDR. On Windows that lets a SECOND
+    process bind the same port, so two helpers could both 'listen' on 8765 and
+    fight over requests. We switch it off and ask for SO_EXCLUSIVEADDRUSE, so a
+    second helper gets 'port busy' and exits instead.
+    """
+    daemon_threads = True
+    allow_reuse_address = not IS_WINDOWS
+
+    def server_bind(self):
+        if IS_WINDOWS and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def make_server(helper, host=HOST, port=PORT):
-    srv = ThreadingHTTPServer((host, port), make_handler(helper))
-    srv.daemon_threads = True
-    return srv
+    return HelperServer((host, port), make_handler(helper))
+
+
+def probe_existing(host=HOST, port=PORT, timeout=2.0):
+    """Ask whoever holds the port for /status. Returns the JSON dict, or None."""
+    import urllib.request
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        req = urllib.request.Request("http://%s:%d/status" % (host, port),
+                                     headers={"Host": "%s:%d" % (host, port)})
+        with opener.open(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode("utf-8", "replace") or "{}")
+            return d if isinstance(d, dict) else None
+    except Exception:
+        return None
 
 
 def main():

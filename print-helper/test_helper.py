@@ -10,8 +10,12 @@ import unittest
 import urllib.request
 import urllib.error
 
-os.environ.setdefault("APPDATA", tempfile.mkdtemp())
+os.environ["APPDATA"] = tempfile.mkdtemp()
 import ultra_print_helper as uph  # noqa: E402
+
+
+def fresh_config():
+    return uph.Config(os.path.join(tempfile.mkdtemp(), "config.json"))
 
 SITE = uph.SITE_ORIGIN
 TOKEN = "t" * 48
@@ -50,7 +54,7 @@ def H(origin=SITE, token=None, host="127.0.0.1:8765"):
 class LogicTests(unittest.TestCase):
     def setUp(self):
         self.be = FakeBackend()
-        self.hp = uph.Helper(self.be, TOKEN)
+        self.hp = uph.Helper(self.be, TOKEN, fresh_config())
 
     def j(self, r):
         return json.loads(r[2].decode())
@@ -82,12 +86,20 @@ class LogicTests(unittest.TestCase):
         self.assertEqual(self.hp.handle("GET", "/status", H(host="evil.com:8765"))[0], 403)
 
     def test_pair(self):
+        # 1.4: the site is trusted out of the box -> token without a Yes box
+        self.be.allow = False
         r = self.hp.handle("GET", "/pair", H())
         self.assertEqual(r[0], 200)
         self.assertEqual(self.j(r)["token"], TOKEN)
-        self.be.allow = False
-        self.assertEqual(self.hp.handle("GET", "/pair", H())[0], 403)
         self.assertEqual(self.hp.handle("GET", "/pair", H(origin=None))[0], 403)
+        # with trust_site off (UPH_AUTOPAIR=0) the box decides, as in 1.0
+        self.hp.config.data["trust_site"] = False
+        self.assertEqual(self.hp.handle("GET", "/pair", H())[0], 403)
+        self.hp.refused.clear()
+        self.be.allow = True
+        r = self.hp.handle("GET", "/pair", H())
+        self.assertEqual(r[0], 200)
+        self.assertIn(SITE, self.hp.config.data["paired_origins"])
 
     def test_printers_need_token(self):
         self.assertEqual(self.hp.handle("GET", "/printers", H())[0], 401)
@@ -140,7 +152,7 @@ class HttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.be = FakeBackend()
-        cls.srv = uph.make_server(uph.Helper(cls.be, TOKEN), port=0)
+        cls.srv = uph.make_server(uph.Helper(cls.be, TOKEN, fresh_config()), port=0)
         cls.port = cls.srv.server_address[1]
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
 
