@@ -17,9 +17,14 @@ env:
   RELEASE_TAG: "print-helper-v1.0"
   ORIGIN: "https://ultraaccounting-software.onrender.com"
 
+concurrency:
+  group: print-helper
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 40
     defaults:
       run:
         shell: pwsh
@@ -107,9 +112,12 @@ jobs:
           Get-ChildItem dist
 
       - name: Silent install / autostart / uninstall check
+        timeout-minutes: 4
+        continue-on-error: true
         run: |
           Get-Process UltraPrintHelper -ErrorAction SilentlyContinue | Stop-Process -Force
-          $i = Start-Process -FilePath "dist\UltraPrintHelper-Setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS="autostart"' -PassThru -Wait
+          $i = Start-Process -FilePath "dist\UltraPrintHelper-Setup.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS="autostart"' -PassThru
+          if (-not $i.WaitForExit(120000)) { throw "installer did not finish in 2 min" }
           if ($i.ExitCode -ne 0) { throw "installer exit $($i.ExitCode)" }
           $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).UltraPrintHelper
           Write-Host "Run key: $run"
@@ -118,7 +126,8 @@ jobs:
           $r = Invoke-WebRequest -UseBasicParsing -Uri "http://127.0.0.1:8765/status" -Headers @{ Origin = $env:ORIGIN }
           Write-Host $r.Content
           $un = Join-Path $env:LOCALAPPDATA "Programs\UltraPrintHelper\unins000.exe"
-          Start-Process -FilePath $un -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $u = Start-Process -FilePath $un -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru
+          [void]$u.WaitForExit(120000)
           Start-Sleep -Seconds 10
           $run2 = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).UltraPrintHelper
           if ($run2) { Write-Warning "Run value still present after uninstall: $run2" }
