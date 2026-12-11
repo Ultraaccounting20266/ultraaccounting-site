@@ -198,7 +198,7 @@ function doPrint(c){c=c||CUR;grab&&document.querySelector('[data-k]')&&grab();
  browserPrint(c)}
 // ---------- direct USB print (UltraAccounting Print Helper) ----------
 const DPH='http://127.0.0.1:8765',DPREL='https://github.com/Ultraaccounting20266/ultraaccounting-site/releases/download/print-helper-v1.0/UltraPrintHelper-Setup.exe';
-const DPDEF={mode:'browser',profile:'epson',printer:'',pname:'',cpi:'auto',ff:true,init:'1B 40'};
+const DPDEF={mode:'browser',profile:'pr2',printer:'',pname:'',cpi:'auto',ff:true,init:'1B 40'};
 let DPLIST=[];
 function dpCfg(){let o={};try{o=JSON.parse(localStorage.getItem('pb_dp')||'{}')}catch(e){}return Object.assign({},DPDEF,o)}
 function dpSave(o){localStorage.setItem('pb_dp',JSON.stringify(o))}
@@ -257,8 +257,8 @@ function dpCard(){const dp=dpCfg(),of=dpOff(dp.printer);const op=(v,l,cur)=>`<op
  <div id="dpBox" style="margin-top:8px">
  <div id="dpSt" style="margin:6px 0">Print Helper: checking…</div>
  <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="o" onclick="dpCheck()">Check helper</button><button type="button" class="o" onclick="dpPair()">Connect helper</button><a href="${DPREL}" target="_blank" rel="noopener"><button type="button">Download Print Helper</button></a></div>
- <div class="row" style="margin-top:8px;align-items:end"><label style="flex:1">USB printer<select id="dpPr" onchange="dpPick()"><option value="">${dp.pname?esc(dp.pname):'— press Refresh —'}</option></select></label><button type="button" class="o" onclick="dpRefresh()">Refresh</button></div>
- <label>Printer profile<select id="dpProf" onchange="dpUi()">${op('pr2','Olivetti PR2 (Bank mode, PLQ-20)',dp.profile)}${op('epson','Epson PLQ (ESC/P2)',dp.profile)}${op('generic','Generic ESC/P',dp.profile)}${op('custom','Custom',dp.profile)}</select></label>
+ <div class="row" style="margin-top:8px;align-items:end"><label style="flex:1">Printer<select id="dpPr" onchange="dpPick()"><option value="">${dp.pname?esc(dp.pname):'— press Refresh —'}</option></select></label><button type="button" class="o" onclick="dpRefresh()">Refresh</button></div>
+ <label>Printer profile<select id="dpProf" onchange="dpUi()">${op('pr2','Olivetti PR2 (Bank mode, PLQ-20)',dp.profile)}${op('epson','Epson PLQ (ESC/P2)',dp.profile)}${op('generic','Generic ESC/P',dp.profile)}${op('driver','Any Printer (Windows driver)',dp.profile)}${op('custom','Custom',dp.profile)}</select></label>
  <label id="dpInitW">Custom init bytes (hex)<input id="dpInit" value="${esc(dp.init)}" placeholder="1B 40"></label>
  <label>Characters per inch<select id="dpCpi">${op('auto','Auto (from font size)',dp.cpi)}${op(10,'10 cpi',dp.cpi)}${op(12,'12 cpi',dp.cpi)}${op(15,'15 cpi',dp.cpi)}${op(17,'17 cpi (condensed)',dp.cpi)}</select></label>
  <label class="sw"><input type="checkbox" id="dpFf" ${dp.ff?'checked':''} onchange="this.parentNode.querySelector('b').textContent=this.checked?'ON':'OFF'"><span></span>Eject page at end (form feed) <b>${dp.ff?'ON':'OFF'}</b></label>
@@ -266,7 +266,7 @@ function dpCard(){const dp=dpCfg(),of=dpOff(dp.printer);const op=(v,l,cur)=>`<op
  <p class="muted" style="margin:4px 0">Offsets are saved for this printer only and are added to "From top / From left" above. Use minus values to move up / left.</p>
  </div>
  <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button type="button" onclick="dpSaveUi()">Save</button><button type="button" class="o" onclick="dpTest()">Test Print</button></div>
- <div class="muted" style="margin-top:8px;line-height:1.6">1. Download and install the Print Helper on this computer (one time). Windows may show "Windows protected your PC": click More info &gt; Run anyway.<br>2. Connect the printer with USB, switch it on, press Connect helper and click <b>Yes</b> on the box that opens on the PC, then Refresh and select the printer.<br>3. New Chrome / Edge may ask once to allow access to devices on your local network — click <b>Allow</b>.<br>Direct USB prints English letters only (Bengali is left out). If the helper is not running or the print fails, Browser Print opens automatically. Settings here are saved on this computer only.</div>`}
+ <div class="muted" style="margin-top:8px;line-height:1.6">1. Download and install the Print Helper on this computer (one time). Windows may show "Windows protected your PC": click More info &gt; Run anyway.<br>2. Connect the printer with USB, switch it on, press Connect helper, then Refresh and select the printer.<br>3. New Chrome / Edge may ask once to allow access to devices on your local network — click <b>Allow</b>.<br>Direct USB prints English letters only (Bengali is left out). If the helper is not running or the print fails, Browser Print opens automatically. Settings here are saved on this computer only.</div>`}
 function dpUi(){const m=document.querySelector('input[name=dpm]:checked');const b=$('dpBox');if(b)b.style.opacity=m&&m.value==='usb'?'1':'.55';const p=$('dpProf');const w=$('dpInitW');if(p&&w)w.style.display=p.value==='custom'?'':'none'}
 function dpReadUi(){const dp=dpCfg();const m=document.querySelector('input[name=dpm]:checked');dp.mode=m?m.value:'browser';dp.profile=$('dpProf').value;dp.init=$('dpInit').value.trim()||'1B 40';dp.cpi=$('dpCpi').value;dp.ff=$('dpFf').checked;
  const s=$('dpPr');if(s&&s.value){dp.printer=s.value;dp.pname=s.options[s.selectedIndex].text}return dp}
@@ -274,7 +274,7 @@ function dpSaveUi(quiet){const dp=dpReadUi();if(dp.profile==='custom'){try{dpHex
 function dpPick(){const s=$('dpPr');const o=dpOff(s.value);$('dpTop').value=o.top;$('dpLeft').value=o.left}
 async function dpCheck(){dpStat('','Print Helper: checking…');try{const r=await dpFetch('/status');if(!r.paired){dpStat('err','Print Helper v'+r.version+' running — not connected yet. Press Connect helper.');return r}dpStat('ok','Print Helper v'+r.version+' running and connected');await dpRefresh(1);return r}
  catch(e){dpStat('err','Print Helper not found on this computer. Install it with Download Print Helper, then press Check helper.')}}
-async function dpPair(){dpStat('','Click YES on the box that opened on this computer…');try{const r=await dpFetch('/pair',{},120000);if(r.token){localStorage.setItem('pb_dp_tok',r.token);dpStat('ok','Connected to Print Helper');await dpRefresh()}}catch(e){dpStat('err',e.status===0?'Print Helper not found on this computer':'Not connected: '+e.message)}}
+async function dpPair(){dpStat('','Connecting to Print Helper…');try{const r=await dpFetch('/pair',{},120000);if(r.token){localStorage.setItem('pb_dp_tok',r.token);dpStat('ok','Connected to Print Helper');await dpRefresh()}}catch(e){dpStat('err',e.status===0?'Print Helper not found on this computer':'Not connected: '+e.message)}}
 async function dpRefresh(quiet){const s=$('dpPr');if(!s)return;try{const r=await dpFetch('/printers');DPLIST=r.printers||[];const cur=dpCfg().printer;
  s.innerHTML=DPLIST.length?DPLIST.map(p=>`<option value="${esc(p.id)}" ${p.id===cur?'selected':''}>${esc(p.name+(p.port?' ('+p.port+')':''))}</option>`).join(''):'<option value="">No USB printer found — connect and switch on, then Refresh</option>';
  dpPick();if(!quiet)toast(DPLIST.length+' USB printer(s) found')}catch(e){if(e.status===401){localStorage.removeItem('pb_dp_tok');dpStat('err','Not connected. Press Connect helper.')}else if(!quiet)toast(e.message)}}
