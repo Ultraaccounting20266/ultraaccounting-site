@@ -49,14 +49,92 @@ async function pbEdit(id){const s=PB.find(x=>x.id===id);const name=prompt('Dukaa
 async function pbAdd(){const {error}=await SB.rpc('pb_owner_create',{p_code:$('p_code').value,p_name:$('p_name').value.trim(),p_phone:$('p_phone').value.trim(),p_pass:$('p_pass').value,p_valid:$('p_valid').value||null,p_price:+$('p_price').value||0});
  if(error)return toast(error.message.includes('duplicate')?'Yeh Shop ID pehle se hai':error.message);toast('Dukaan ban gayi. Shop ID aur password dukaan ko dein.');load()}
 async function pbCfg(){const {error}=await SB.from('pb_owner_cfg').update({upi:$('c_upi').value.trim(),payee:$('c_payee').value.trim(),phone:$('c_phone').value.trim(),msg:$('c_msg').value.trim()}).eq('id',1);if(error)return toast(error.message);toast('Saved');load()}
-async function load(){await loadPB();const a=await SB.from('ua_clients').select('*').order('given_date',{ascending:true});const b=await SB.from('ua_notices').select('*').order('created_at',{ascending:false}).limit(200);
+
+/* ===== UA Slip Saver licences (Super Admin) ===== */
+let SA=[],SK=[],SSERR='',SSOPEN=false,SSNEW=[],SSF={q:'',a:'',st:''};
+const SS_RATE=150,SS_MIN=10,SS_UNL=12000;
+async function loadSS(){const a=await SB.from('ss_admins').select('*').order('created_at');const k=await SB.from('ss_keys').select('*').order('created_at',{ascending:false}).limit(2000);
+ SSERR=a.error?a.error.message:(k.error?k.error.message:'');SA=a.data||[];SK=k.data||[]}
+function ssLeft(v){if(!v)return '<span class="muted">starts on activation</span>';return pbLeft(v)}
+function ssAdminName(id){if(!id)return 'Direct (UltraAccounting)';const a=SA.find(x=>x.id===id);return a?a.name:'?'}
+function ssUsed(id){return SK.filter(k=>k.admin_id===id&&k.plan==='paid').length}
+function ssKeyRow(k){const st=k.status==='revoked'?'<span style="color:#c0392b;font-weight:600">REVOKED</span>':k.status==='active'?'<span class="on">active</span>':'<span class="muted">not activated</span>';
+ const pc=k.machine_id?'<span class="pill seen">PC '+esc(k.machine_id.slice(0,8))+'</span><br><span class="muted">'+(k.last_check?'checked '+ft(k.last_check):'')+(k.last_ver?' · v'+esc(k.last_ver):'')+'</span>':'<span class="muted">not bound</span>';
+ return `<tr><td><code>${esc(k.key)}</code> <button class="o s" onclick="ssCopy('${esc(k.key)}')">Copy</button>${k.plan==='trial'?'<br><span class="pill unseen">trial '+k.valid_days+' days</span>':''}</td>
+ <td>${esc(k.shop_name)||'<span class="muted">—</span>'}${k.shop_phone?'<br><span class="muted">'+esc(k.shop_phone)+'</span>':''}${k.place?'<br><span class="muted">'+esc(k.place)+'</span>':''}</td>
+ <td>${esc(ssAdminName(k.admin_id))}</td><td>${pc}</td><td>${ssLeft(k.valid_until)}</td><td>${st}</td>
+ <td><div class="row">${k.status==='revoked'?`<button class="s" onclick="ssAct('${k.id}','unrevoke')">Un-revoke</button>`:`<button class="s r" onclick="ssAct('${k.id}','revoke')">Revoke</button>`}
+ ${k.machine_id?`<button class="s o" onclick="ssAct('${k.id}','reset')">Reset PC</button>`:''}<button class="s o" onclick="ssAct('${k.id}','extend',365)">+1 year</button><button class="s o" onclick="ssEditKey('${k.id}')">Edit</button></div></td></tr>`}
+function ssCard(){
+ if(SSERR)return `<details class="card"><summary style="cursor:pointer;font-weight:600;font-size:16px">🔑 Slip Saver licences</summary><p class="muted">Not set up yet (${esc(SSERR)}). Apply the Slip Saver SQL first.</p></details>`;
+ const act=SK.filter(k=>k.status==='active').length;
+ let h=`<details class="card" ${SSOPEN?'open':''} ontoggle="SSOPEN=this.open"><summary style="cursor:pointer;font-weight:600;font-size:16px">🔑 Slip Saver licences (${SK.length} keys · ${act} active · ${SA.length} admins)</summary>
+ <p class="muted">Firefox extension for WBGB kiosk CSPs. One key = one PC, 1 year. Admin plans: ₹${SS_RATE}/key/year (min ${SS_MIN} keys) or Unlimited ₹${SS_UNL.toLocaleString('en-IN')}/year. Key generator stays on our server only.</p>
+ <h3>Admins (resellers)</h3><table><tr><th>Admin</th><th>Plan</th><th>Keys</th><th>Valid till</th><th>Status</th><th></th></tr>`;
+ for(const a of SA){const used=ssUsed(a.id),actv=SK.filter(k=>k.admin_id===a.id&&k.status==='active').length;
+  h+=`<tr><td><b>${esc(a.name)}</b>${a.phone?'<br><span class="muted">'+esc(a.phone)+'</span>':''}${a.email?'<br><span class="muted">'+esc(a.email)+'</span>':''}</td>
+  <td>${a.plan==='unlimited'?'Unlimited':'Per key ('+a.key_quota+' keys)'}<br><span class="muted">₹${(a.price||0).toLocaleString('en-IN')}</span></td>
+  <td>${used}${a.plan==='quota'?' / '+a.key_quota:''} issued<br><span class="muted">${actv} active</span></td><td>${a.plan==='unlimited'?pbLeft(a.valid_until):(a.valid_until?fd(a.valid_until):'—')}</td>
+  <td>${a.active?'<span class="on">active</span>':'<span style="color:#c0392b;font-weight:600">BLOCKED</span>'}</td>
+  <td><div class="row">${a.plan==='quota'?`<button class="s" onclick="ssMore('${a.id}')">+ keys</button>`:`<button class="s" onclick="ssRenew('${a.id}')">Paid: +1 year</button>`}
+  <button class="s o" onclick="ssBlock('${a.id}',${!a.active})">${a.active?'Block':'Unblock'}</button><button class="s o" onclick="ssEditAdmin('${a.id}')">Edit</button></div></td></tr>`}
+ if(!SA.length)h+='<tr><td colspan=6 class="muted">No admins yet</td></tr>';
+ h+=`</table><h3>+ New admin</h3><div class="g2"><input id="sa_name" placeholder="Admin / dealer name"><input id="sa_phone" placeholder="Phone">
+ <input id="sa_email" placeholder="Gmail (for dealer login later, optional)"><select id="sa_plan" onchange="ssPrice()"><option value="quota">Per key: ₹${SS_RATE}/key/year (min ${SS_MIN})</option><option value="unlimited">Unlimited: ₹${SS_UNL.toLocaleString('en-IN')}/year</option></select>
+ <input id="sa_keys" type="number" min="${SS_MIN}" value="${SS_MIN}" placeholder="Keys" oninput="ssPrice()"><label>Valid till<input id="sa_valid" type="date" value="${ssYear()}"></label></div>
+ <div class="row" style="margin-top:8px"><button onclick="ssAddAdmin()">Create admin</button><span class="muted" id="sa_price"></span></div>
+ <h3>Issue keys</h3><div class="g2"><select id="sk_for"><option value="">Direct (UltraAccounting)</option>${SA.map(a=>`<option value="${a.id}">${esc(a.name)}${a.plan==='quota'?' ('+(a.key_quota-ssUsed(a.id))+' left)':''}</option>`).join('')}</select>
+ <select id="sk_plan"><option value="paid">Paid · 1 year</option><option value="trial">Free trial · 15 days</option></select>
+ <input id="sk_n" type="number" min="1" max="100" value="1" placeholder="How many keys"><input id="sk_shop" placeholder="Shop name (optional; else taken from shop's setting)">
+ <input id="sk_phone" placeholder="Shop phone (optional)"><input id="sk_place" placeholder="Place (optional)"></div>
+ <div class="row" style="margin-top:8px"><button onclick="ssIssue()">Issue keys</button></div>
+ ${SSNEW.length?`<div class="card" style="background:#f1f7f4;margin-top:10px"><b>New keys (give one key per shop PC):</b><pre style="white-space:pre-wrap">${esc(SSNEW.join('\n'))}</pre><button class="o s" onclick="ssCopy(SSNEW.join('\\n'))">Copy all</button></div>`:''}
+ <h3>Keys</h3><div class="row" style="margin-bottom:8px"><input id="sf_q" style="max-width:260px" placeholder="Search key / shop / phone / PC" value="${esc(SSF.q)}" oninput="SSF.q=this.value;ssTable()">
+ <select id="sf_a" style="width:auto" onchange="SSF.a=this.value;ssTable()"><option value="">All admins</option><option value="-" ${SSF.a==='-'?'selected':''}>Direct</option>${SA.map(a=>`<option value="${a.id}" ${SSF.a===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+ <select id="sf_st" style="width:auto" onchange="SSF.st=this.value;ssTable()"><option value="">All status</option>${['new','active','revoked','expiring'].map(x=>`<option ${SSF.st===x?'selected':''}>${x}</option>`).join('')}</select></div>
+ <div id="ss_tbl"></div></details>`;
+ return h}
+function ssTable(){const el=$('ss_tbl');if(!el)return;const q=SSF.q.trim().toLowerCase(),soon=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+ const rows=SK.filter(k=>(!q||[k.key,k.shop_name,k.shop_phone,k.place,k.machine_id].join(' ').toLowerCase().includes(q))&&(!SSF.a||(SSF.a==='-'?!k.admin_id:k.admin_id===SSF.a))
+  &&(!SSF.st||(SSF.st==='expiring'?(k.valid_until&&k.valid_until<=soon&&k.status!=='revoked'):k.status===SSF.st)));
+ el.innerHTML=`<table><tr><th>Key</th><th>Shop</th><th>Admin</th><th>PC</th><th>Valid till</th><th>Status</th><th></th></tr>${rows.slice(0,300).map(ssKeyRow).join('')||'<tr><td colspan=7 class="muted">No keys</td></tr>'}</table>${rows.length>300?'<p class="muted">Showing 300 of '+rows.length+'. Use search.</p>':''}`}
+function ssYear(){const d=new Date(istToday()+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()+1);return d.toISOString().slice(0,10)}
+function ssPrice(){const p=$('sa_plan').value,n=Math.max(SS_MIN,+$('sa_keys').value||0);$('sa_keys').style.display=p==='quota'?'':'none';$('sa_price').textContent='Price: ₹'+(p==='quota'?n*SS_RATE:SS_UNL).toLocaleString('en-IN')+' / year'}
+function ssCopy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>prompt('Copy:',t))}
+async function ssAddAdmin(){const name=$('sa_name').value.trim();if(!name)return toast('Admin name needed');const plan=$('sa_plan').value;const n=+$('sa_keys').value||0;
+ if(plan==='quota'&&n<SS_MIN)return toast('Minimum '+SS_MIN+' keys');const price=plan==='quota'?n*SS_RATE:SS_UNL;
+ if(!confirm('Create admin "'+name+'" · '+(plan==='quota'?n+' keys':'Unlimited')+' · ₹'+price.toLocaleString('en-IN')+'/year?'))return;
+ const {error}=await SB.from('ss_admins').insert({name,phone:$('sa_phone').value.trim(),email:$('sa_email').value.trim().toLowerCase(),plan,key_quota:plan==='quota'?n:0,price,valid_until:$('sa_valid').value||null});
+ if(error)return toast(error.message);toast('Admin created');load()}
+async function ssMore(id){const a=SA.find(x=>x.id===id);const n=prompt(a.name+': how many more keys did they pay for? (₹'+SS_RATE+' each)','10');if(!n)return;const add=parseInt(n,10);if(!(add>0))return;
+ if(!confirm('Add '+add+' keys for ₹'+(add*SS_RATE).toLocaleString('en-IN')+'? New quota '+(a.key_quota+add)))return;
+ const {error}=await SB.from('ss_admins').update({key_quota:a.key_quota+add,price:(a.price||0)+add*SS_RATE}).eq('id',id);if(error)return toast(error.message);toast('Quota now '+(a.key_quota+add));load()}
+async function ssRenew(id){const a=SA.find(x=>x.id===id);const base=a.valid_until&&a.valid_until>=istToday()?a.valid_until:istToday();const d=new Date(base+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()+1);const v=d.toISOString().slice(0,10);
+ if(!confirm(a.name+': unlimited plan till '+fd(v)+'?'))return;const {error}=await SB.from('ss_admins').update({valid_until:v,active:true}).eq('id',id);if(error)return toast(error.message);toast('Renewed till '+fd(v));load()}
+async function ssBlock(id,on){const a=SA.find(x=>x.id===id);if(!on&&!confirm('Block '+a.name+'? ALL their shops stop saving slips at their next check (within ~3 days).'))return;
+ const {error}=await SB.from('ss_admins').update({active:on}).eq('id',id);if(error)return toast(error.message);toast(on?'Unblocked':'Blocked');load()}
+async function ssEditAdmin(id){const a=SA.find(x=>x.id===id);const name=prompt('Name',a.name);if(name===null)return;const phone=prompt('Phone',a.phone||'');if(phone===null)return;const email=prompt('Gmail (dealer login later)',a.email||'');if(email===null)return;
+ const v=prompt('Valid till (YYYY-MM-DD)',a.valid_until||'');if(v===null)return;const notes=prompt('Notes',a.notes||'');if(notes===null)return;
+ const {error}=await SB.from('ss_admins').update({name,phone,email:email.trim().toLowerCase(),valid_until:v||null,notes}).eq('id',id);if(error)return toast(error.message);toast('Saved');load()}
+async function ssIssue(){const adm=$('sk_for').value||null,n=parseInt($('sk_n').value,10)||1,plan=$('sk_plan').value;
+ if(!confirm('Issue '+n+' '+(plan==='trial'?'15-day trial':'1-year')+' key(s) for '+ssAdminName(adm)+'?'))return;
+ const {data,error}=await SB.rpc('ss_issue_keys',{p_admin:adm,p_count:n,p_shop:$('sk_shop').value.trim(),p_phone:$('sk_phone').value.trim(),p_place:$('sk_place').value.trim(),p_plan:plan,p_days:null,p_notes:''});
+ if(error)return toast(error.message.includes('QUOTA_FULL')?'Quota full: '+error.message.replace(/.*QUOTA_FULL/,'')+'. Add keys to this admin first.':error.message);
+ SSNEW=(data||[]).map(k=>k.key);toast(SSNEW.length+' key(s) issued');load()}
+async function ssAct(id,action,days){const k=SK.find(x=>x.id===id);const txt={revoke:'REVOKE this key? The shop stops saving new slips at its next check (within ~3 days).',unrevoke:'Un-revoke this key?',
+ reset:'Reset PC binding? The shop can then activate this key on a new PC (old PC stops at its next check).',extend:'Extend by 1 year?'}[action];
+ if(!confirm((k.shop_name||k.key)+'\n'+txt))return;const {error}=await SB.rpc('ss_key_action',{p_key_id:id,p_action:action,p_days:days||365});if(error)return toast(error.message);toast('Done');load()}
+async function ssEditKey(id){const k=SK.find(x=>x.id===id);const shop=prompt('Shop name (shows as "Licensed to …" after next check)',k.shop_name||'');if(shop===null)return;const phone=prompt('Shop phone',k.shop_phone||'');if(phone===null)return;
+ const place=prompt('Place',k.place||'');if(place===null)return;const notes=prompt('Notes',k.notes||'');if(notes===null)return;
+ const {error}=await SB.from('ss_keys').update({shop_name:shop.trim(),shop_phone:phone.trim(),place:place.trim(),notes}).eq('id',id);if(error)return toast(error.message);toast('Saved');load()}
+async function load(){await loadPB();await loadSS();const a=await SB.from('ua_clients').select('*').order('given_date',{ascending:true});const b=await SB.from('ua_notices').select('*').order('created_at',{ascending:false}).limit(200);
  if(a.error){$('app').innerHTML='<div class="card">Not allowed: '+esc(a.error.message)+'</div>';return}C=a.data;N=b.data||[];draw()}
 function draw(){
  let h=`<div class="card"><h2 style="margin-top:0">Clients (${C.length})</h2><table><tr><th>Client</th><th>Software</th><th>Given on</th><th>Running</th><th>Status</th><th></th></tr>`;
  for(const c of C){const un=N.filter(n=>n.client_id===c.id&&n.active&&!n.seen_at).length;
   h+=`<tr><td><b>${esc(c.name)}</b><br>${c.url?`<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url.replace('https://',''))}</a>`:''}</td><td>${esc(c.software)}${c.app_ver?'<br><span class="muted">'+esc(c.app_ver)+'</span>':''}</td><td>${fd(c.given_date)}</td><td>${days(c.given_date)}</td><td>${online(c.last_seen)}${un?'<br><span class="pill unseen">'+un+' msg not seen</span>':''}</td><td><button class="s" onclick="openC('${c.id}')">Open</button></td></tr>`}
- h+=`</table></div><div class="card"><h3 style="margin-top:0">+ Add new client</h3><div class="g2"><input id="n_id" placeholder="Short code (e.g. citylab)"><input id="n_name" placeholder="Client name"><input id="n_sw" placeholder="Software"><input id="n_url" placeholder="Link (https://…)"><input id="n_date" type="date"></div><div style="margin-top:8px"><button onclick="addC()">Add client</button></div></div><div id="det"></div>${pbCard()}`;
- $('app').innerHTML=h}
+ h+=`</table></div><div class="card"><h3 style="margin-top:0">+ Add new client</h3><div class="g2"><input id="n_id" placeholder="Short code (e.g. citylab)"><input id="n_name" placeholder="Client name"><input id="n_sw" placeholder="Software"><input id="n_url" placeholder="Link (https://…)"><input id="n_date" type="date"></div><div style="margin-top:8px"><button onclick="addC()">Add client</button></div></div><div id="det"></div>${ssCard()}${pbCard()}`;
+ $('app').innerHTML=h;ssTable();if($('sa_plan'))ssPrice()}
 async function addC(){const id=$('n_id').value.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');if(!id||!$('n_name').value.trim())return toast('Code and name needed');
  const {error}=await SB.from('ua_clients').insert({id,name:$('n_name').value.trim(),software:$('n_sw').value.trim(),url:$('n_url').value.trim(),given_date:$('n_date').value||null});if(error)return toast(error.message);toast('Client added');load()}
 function openC(id){const c=C.find(x=>x.id===id);const ns=N.filter(n=>n.client_id===id);const acc=(c.accounts||[]);
