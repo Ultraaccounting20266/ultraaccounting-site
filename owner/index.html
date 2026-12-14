@@ -84,7 +84,7 @@ function ssCard(){
  <input id="sa_keys" type="number" min="${SS_MIN}" value="${SS_MIN}" placeholder="Keys" oninput="ssPrice()"><label>Valid till<input id="sa_valid" type="date" value="${ssYear()}"></label></div>
  <div class="row" style="margin-top:8px"><button onclick="ssAddAdmin()">Create admin</button><span class="muted" id="sa_price"></span></div>
  <h3>Issue keys</h3><div class="g2"><select id="sk_for"><option value="">Direct (UltraAccounting)</option>${SA.map(a=>`<option value="${a.id}">${esc(a.name)}${a.plan==='quota'?' ('+(a.key_quota-ssUsed(a.id))+' left)':''}</option>`).join('')}</select>
- <select id="sk_plan"><option value="paid">Paid · 1 year</option><option value="trial">Free trial · 15 days</option></select>
+ <select id="sk_plan"><option value="paid">Paid · 1 year</option><option value="trial">Free trial · 1 day</option></select>
  <input id="sk_n" type="number" min="1" max="100" value="1" placeholder="How many keys"><input id="sk_shop" placeholder="Shop name (optional; else taken from shop's setting)">
  <input id="sk_phone" placeholder="Shop phone (optional)"><input id="sk_place" placeholder="Place (optional)"></div>
  <div class="row" style="margin-top:8px"><button onclick="ssIssue()">Issue keys</button></div>
@@ -117,7 +117,7 @@ async function ssEditAdmin(id){const a=SA.find(x=>x.id===id);const name=prompt('
  const v=prompt('Valid till (YYYY-MM-DD)',a.valid_until||'');if(v===null)return;const notes=prompt('Notes',a.notes||'');if(notes===null)return;
  const {error}=await SB.from('ss_admins').update({name,phone,email:email.trim().toLowerCase(),valid_until:v||null,notes}).eq('id',id);if(error)return toast(error.message);toast('Saved');load()}
 async function ssIssue(){const adm=$('sk_for').value||null,n=parseInt($('sk_n').value,10)||1,plan=$('sk_plan').value;
- if(!confirm('Issue '+n+' '+(plan==='trial'?'15-day trial':'1-year')+' key(s) for '+ssAdminName(adm)+'?'))return;
+ if(!confirm('Issue '+n+' '+(plan==='trial'?'1-day trial':'1-year')+' key(s) for '+ssAdminName(adm)+'?'))return;
  const {data,error}=await SB.rpc('ss_issue_keys',{p_admin:adm,p_count:n,p_shop:$('sk_shop').value.trim(),p_phone:$('sk_phone').value.trim(),p_place:$('sk_place').value.trim(),p_plan:plan,p_days:null,p_notes:''});
  if(error)return toast(error.message.includes('QUOTA_FULL')?'Quota full: '+error.message.replace(/.*QUOTA_FULL/,'')+'. Add keys to this admin first.':error.message);
  SSNEW=(data||[]).map(k=>k.key);toast(SSNEW.length+' key(s) issued');load()}
