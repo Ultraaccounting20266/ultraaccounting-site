@@ -26,7 +26,7 @@ const M3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 function fd(d){if(!d)return '—';const a=new Date(d.length<=10?d+'T00:00:00':d);return String(a.getDate()).padStart(2,'0')+'-'+M3[a.getMonth()]+'-'+a.getFullYear()}
 function left(d){if(!d)return '';const n=Math.ceil((new Date(d+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5);return n<0?'<span class="bad">expired</span>':'<span class="muted">'+n+' days left</span>'}
 const DL='https://ultraaccounting-software.onrender.com/slipsaver/';
-let A=null,K=[],Q='';
+let A=null,K=[],Q='',R={};
 async function init(){const {data:{session}}=await SB.auth.getSession();if(!session)return loginView();
  $('who').innerHTML='<span style="font-size:13px">'+esc(session.user.email)+'</span> <button class="o s" onclick="SB.auth.signOut().then(()=>location.reload())">Logout</button>';load()}
 function loginView(){$('app').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h2 style="margin-top:0">Dealer login</h2>
@@ -36,7 +36,7 @@ async function sendLink(){const e=$('em').value.trim().toLowerCase();if(!e)retur
  if(error)toast(/signup|not allowed|not found/i.test(error.message)?'Ye Gmail dealer ke roop mein registered nahi hai.':'Error: '+error.message);else toast('Link bhej diya. Gmail check karein (Spam bhi).')}
 async function load(){const a=await SB.from('ss_admins').select('*').limit(1);A=(a.data||[])[0]||null;
  if(!A){$('app').innerHTML='<div class="card"><h3 style="margin-top:0">Dealer account nahi mila</h3><p class="muted">Is Gmail se koi dealer account juda nahi hai. UltraAccounting se contact karein.</p></div>';return}
- const k=await SB.from('ss_keys').select('id,key,plan,valid_days,valid_until,status,shop_name,shop_phone,place,machine_id,activated_at,last_check,created_at').order('created_at',{ascending:false}).limit(2000);K=k.data||[];render()}
+ const k=await SB.from('ss_keys').select('id,key,plan,valid_days,valid_until,status,shop_name,shop_phone,place,machine_id,activated_at,last_check,created_at').order('created_at',{ascending:false}).limit(2000);K=k.data||[];R={};const rr=await SB.rpc('ss_dealer_resets');(rr.data||[]).forEach(x=>R[x.key_id]=x.used);render()}
 function used(){return K.filter(k=>k.plan==='paid').length}
 function render(){const u=used(),act=K.filter(k=>k.status==='active').length,quota=A.plan==='quota';
  const leftQ=quota?Math.max(0,A.key_quota-u):'∞';
@@ -49,16 +49,20 @@ function render(){const u=used(),act=K.filter(k=>k.status==='active').length,quo
  <input id="k_place" placeholder="Jagah (gaon / block)"><select id="k_plan"><option value="paid">Paid · 1 saal${quota?' (quota se katega)':''}</option><option value="trial">Free trial · 1 din (quota se nahi katega)</option></select></div>
  <div class="row" style="margin-top:8px"><button onclick="issue()">Key banao</button><span class="muted">1 key = 1 PC. Key pehli activation se chalu hoti hai.</span></div><div id="newk"></div></div>
  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Meri keys</h3><input id="q" placeholder="Search key / shop / mobile" style="max-width:260px" value="${esc(Q)}" oninput="Q=this.value;tbl()"></div><div id="tb" style="overflow-x:auto;margin-top:8px"></div>
- <p class="muted">PC badalna ho, key band karni ho ya din badhane ho to UltraAccounting ko key bhejein.</p></div>`;tbl()}
+ <p class="muted">Shop ka PC badla ya browser reset hua to "Reset PC" dabao (har key pe saal mein 2 baar). Key band karni ho ya din badhane ho to UltraAccounting ko key bhejein.</p></div>`;tbl()}
 function st(k){if(k.status==='revoked')return '<span class="bad">Band</span>';if(k.status==='new')return '<span class="muted">Abhi activate nahi</span>';return '<span class="on">Active</span>'}
 function tbl(){const q=Q.trim().toLowerCase();const r=K.filter(k=>!q||[k.key,k.shop_name,k.shop_phone,k.place].join(' ').toLowerCase().includes(q));
  $('tb').innerHTML=`<table><tr><th>Key</th><th>Shop</th><th>Plan</th><th>Valid till</th><th>Status</th><th></th></tr>${r.slice(0,300).map(k=>`<tr>
  <td><code>${esc(k.key)}</code><br><span class="muted">${fd(k.created_at)}</span></td><td>${esc(k.shop_name)||'—'}<br><span class="muted">${esc(k.shop_phone)} ${esc(k.place)}</span></td>
  <td>${k.plan==='trial'?'Trial '+k.valid_days+' din':'Paid 1 saal'}</td><td>${k.valid_until?fd(k.valid_until)+'<br>'+left(k.valid_until):'<span class="muted">activation se '+k.valid_days+' din</span>'}</td><td>${st(k)}</td>
- <td><div class="row"><button class="s o" onclick="cp('${esc(k.key)}')">Copy</button><button class="s" onclick="wa('${k.id}')">WhatsApp</button></div></td></tr>`).join('')||'<tr><td colspan=6 class="muted">Abhi koi key nahi</td></tr>'}</table>`}
+ <td><div class="row"><button class="s o" onclick="cp('${esc(k.key)}')">Copy</button><button class="s" onclick="wa('${k.id}')">WhatsApp</button>${k.machine_id&&k.status!=='revoked'?`<button class="s o" onclick="rst('${k.id}')">Reset PC (${Math.max(0,2-(R[k.id]||0))} bache)</button>`:''}</div></td></tr>`).join('')||'<tr><td colspan=6 class="muted">Abhi koi key nahi</td></tr>'}</table>`}
 function msgFor(k){return `UA Slip Saver licence key: ${k.key}\nPlan: ${k.plan==='trial'?'Free trial '+k.valid_days+' din':'1 saal'}\nDownload (Firefox): ${DL}\nInstall karke Slip Saver dashboard mein key daalein. 1 key = 1 PC.`}
 async function cp(t){try{await navigator.clipboard.writeText(t);toast('Copy ho gaya')}catch(e){prompt('Copy karein:',t)}}
 function wa(id){const k=K.find(x=>x.id===id);if(!k)return;const ph=(k.shop_phone||'').replace(/\D/g,'').slice(-10);window.open('https://wa.me/'+(ph.length===10?'91'+ph:'')+'?text='+encodeURIComponent(msgFor(k)),'_blank')}
+async function rst(id){const k=K.find(x=>x.id===id);if(!k)return;const n=Math.max(0,2-(R[id]||0));if(!n)return toast('Is key ka saal ka 2 reset ho chuka. UltraAccounting se contact karein.');
+ if(!confirm('"'+(k.shop_name||k.key)+'" ka PC reset karna hai?\nPurane PC pe key band ho jayegi, naye PC/browser mein wahi key daalni hogi.\nBache reset: '+n+' (saal mein 2)'))return;
+ const {error}=await SB.rpc('ss_key_action',{p_key_id:id,p_action:'reset'});if(error){const m=error.message||'';return toast(m.includes('RESET_LIMIT')?'Saal ka 2 reset ho chuka. UltraAccounting se contact karein.':m.includes('NOT_BOUND')?'Ye key abhi kisi PC pe nahi lagi.':m.includes('KEY_REVOKED')?'Key band hai.':m.includes('ADMIN_BLOCKED')?'Account block hai.':'Error: '+m)}
+ toast('PC reset ho gaya. Ab naye PC pe wahi key daalein.');load()}
 let busy=false;
 async function issue(){if(busy)return;const plan=$('k_plan').value,shop=$('k_shop').value.trim();if(!shop)return toast('Shop ka naam daalo');
  if(!confirm((plan==='trial'?'1 din trial':'1 saal paid')+' key banani hai "'+shop+'" ke liye?'))return;busy=true;
