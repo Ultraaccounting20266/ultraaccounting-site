@@ -17,6 +17,61 @@ code{background:#f1f7f4;padding:2px 6px;border-radius:6px;font-size:14px}.lang b
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14302a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
 </style></head><body>
 <header><h1>🛡 SafeEye · Dealer Panel</h1><div class="row"><span class="lang row"><button onclick="setL('bn')">বাংলা</button><button onclick="setL('hi')">हिंदी</button><button onclick="setL('en')">EN</button></span><span id="who"></span></div></header>
+<style>
+#hw{max-width:1000px;margin:0 auto;padding:14px 14px 0;box-sizing:border-box}
+#hw details{background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.07);border-left:4px solid #0f7a4a}
+#hw summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#0b5d3b;font-size:16px;list-style:none}
+#hw summary::-webkit-details-marker{display:none}#hw summary:after{content:' ▾';float:right}#hw details[open] summary:after{content:' ▴'}
+#hw .hwin{padding:0 14px 14px}#hw .hwt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#hw .hwt button{padding:6px 12px;font-size:14px;background:#fff;color:#0b5d3b;border:1px solid #0f7a4a}#hw .hwt button.on{background:#0f7a4a;color:#fff}
+#hw ol{margin:0;padding-left:22px;line-height:1.55}#hw li{margin:0 0 8px}#hw li b{color:#0b5d3b}
+#hw .tip{background:#f1f7f4;border-radius:10px;padding:10px;margin-top:8px;font-size:14px;line-height:1.5}
+@media(max-width:700px){#hw{padding:10px 10px 0}#hw ol{padding-left:18px}}
+</style>
+<section id="hw"><details id="hwd"><summary id="hws">❓ Kaise use karein</summary><div class="hwin"><div class="hwt"><button data-l="bn">বাংলা</button><button data-l="hi">Hindi</button><button data-l="en">English</button></div><div id="hwb"></div></div></details></section>
+<script>
+// Help section only (static text). Does not touch the dealer panel logic.
+(function(){
+const H={
+hi:{t:'❓ Kaise use karein (Dealer guide)',s:[
+'<b>Login:</b> Apna registered Gmail daalo → <b>"Login link bhejo"</b> dabao → Gmail kholo (Spam bhi dekho) → link par tap karo. Link <b>isi phone/PC</b> par kholna.',
+'<b>Quota dekho:</b> Upar ke dabbe mein likha hai kitni <b>Yearly</b>, <b>Lifetime</b> key aur <b>Family Pack</b> bache hain.',
+'<b>Ek phone ka code:</b> "Nayi key banao" mein customer ka naam, mobile, gaon likho → Yearly ya Lifetime chuno → <b>"Key banao"</b>. 1 code = 1 phone.',
+'<b>Family Pack:</b> Customer ka naam likho → <b>"Family Pack banao"</b>. Ek hi ghar ke 3 phone ke liye 3 Lifetime code banenge. Teeno phone ek hi web login mein dikhenge.',
+'<b>Code customer ko do:</b> <b>"Copy"</b> ya <b>"WhatsApp"</b> dabao. WhatsApp message mein code aur app download link dono jaate hain.',
+'<b>Customer app mein code kaise daale:</b> SafeEye app kholo → <b>Licence / Buy</b> → code likho → <b>Activate</b>. Sirf ek baar internet chahiye.',
+'<b>Phone badla ya factory reset hua:</b> "Meri keys" mein customer ka naam/mobile khojo → <b>"Reset phone"</b> dabao. Har key par <b>saal mein 2 baar</b>. Phir naye phone mein wahi code daalo.',
+'<b>Aur keys kharido (top-up):</b> UltraAccounting ko UPI se payment karo (UPI ID niche "Aur keys kharido" mein hai) → plan aur sankhya chuno → <b>WhatsApp</b> dabao aur payment ka screenshot <b>+91 76022 92599</b> par bhejo. Owner aapka quota badha dega.'],
+tip:'<b>Dealer rate:</b> Yearly ₹150 / key · Lifetime ₹350 / key · Family Pack ₹799 / pack (3 code). Kam se kam <b>10 keys</b> ya <b>4 Family Pack</b> ek baar mein.<br><b>Customer MRP:</b> Yearly ₹299 · Lifetime ₹666 · Family ₹1,499.'},
+bn:{t:'❓ কিভাবে ব্যবহার করবেন (ডিলার গাইড)',s:[
+'<b>লগইন:</b> আপনার রেজিস্টার্ড Gmail দিন → <b>"লগইন লিঙ্ক পাঠান"</b> টিপুন → Gmail খুলুন (Spam-ও দেখুন) → লিঙ্কে টিপুন। লিঙ্কটি <b>এই ফোন/পিসিতেই</b> খুলবেন।',
+'<b>কোটা দেখুন:</b> উপরের বাক্সে লেখা আছে কতগুলো <b>Yearly</b>, <b>Lifetime</b> কী আর <b>ফ্যামিলি প্যাক</b> বাকি আছে।',
+'<b>এক ফোনের কোড:</b> "নতুন কী তৈরি"-তে কাস্টমারের নাম, মোবাইল, গ্রাম লিখুন → Yearly বা Lifetime বাছুন → <b>"কী তৈরি করুন"</b>। ১ কোড = ১ ফোন।',
+'<b>ফ্যামিলি প্যাক:</b> কাস্টমারের নাম লিখুন → <b>"ফ্যামিলি প্যাক তৈরি"</b>। একই পরিবারের ৩টি ফোনের জন্য ৩টি Lifetime কোড হবে। তিনটি ফোনই একটা ওয়েব লগইনে দেখা যাবে।',
+'<b>কোড কাস্টমারকে দিন:</b> <b>"Copy"</b> বা <b>"WhatsApp"</b> টিপুন। WhatsApp মেসেজে কোড আর অ্যাপ ডাউনলোড লিঙ্ক দুটোই যায়।',
+'<b>কাস্টমার অ্যাপে কোড কিভাবে দেবেন:</b> SafeEye অ্যাপ খুলুন → <b>Licence / Buy</b> → কোড লিখুন → <b>Activate</b>। শুধু একবার ইন্টারনেট লাগবে।',
+'<b>ফোন বদলালে বা ফ্যাক্টরি রিসেট হলে:</b> "আমার কী"-তে কাস্টমারের নাম/মোবাইল খুঁজুন → <b>"Reset phone"</b> টিপুন। প্রতি কী-তে <b>বছরে ২ বার</b>। তারপর নতুন ফোনে একই কোড দিন।',
+'<b>আরও কী কিনুন (টপ-আপ):</b> UltraAccounting-কে UPI-তে পেমেন্ট করুন (UPI ID নিচে "আরও কী কিনুন"-এ আছে) → প্ল্যান আর সংখ্যা বাছুন → <b>WhatsApp</b> টিপে পেমেন্টের স্ক্রিনশট <b>+91 76022 92599</b>-এ পাঠান। মালিক আপনার কোটা বাড়িয়ে দেবেন।'],
+tip:'<b>ডিলার রেট:</b> Yearly ₹150 / কী · Lifetime ₹350 / কী · ফ্যামিলি প্যাক ₹799 / প্যাক (৩টি কোড)। একবারে কমপক্ষে <b>১০টি কী</b> বা <b>৪টি ফ্যামিলি প্যাক</b>।<br><b>কাস্টমারের MRP:</b> Yearly ₹299 · Lifetime ₹666 · ফ্যামিলি ₹1,499।'},
+en:{t:'❓ How to use (Dealer guide)',s:[
+'<b>Log in:</b> Type your registered Gmail → tap <b>"Send login link"</b> → open Gmail (check Spam too) → tap the link. Open the link <b>on this same phone/PC</b>.',
+'<b>Check your quota:</b> The boxes at the top show how many <b>Yearly</b> keys, <b>Lifetime</b> keys and <b>Family Packs</b> you have left.',
+'<b>Code for one phone:</b> In "Make a new key" type the customer\'s name, mobile and village → choose Yearly or Lifetime → tap <b>"Make key"</b>. 1 code = 1 phone.',
+'<b>Family Pack:</b> Type the customer\'s name → tap <b>"Make Family Pack"</b>. You get 3 Lifetime codes for 3 phones of the same family. All 3 phones show in one web login.',
+'<b>Give the code to the customer:</b> Tap <b>"Copy"</b> or <b>"WhatsApp"</b>. The WhatsApp message carries the code and the app download link.',
+'<b>How the customer enters the code:</b> Open the SafeEye app → <b>Licence / Buy</b> → type the code → <b>Activate</b>. Internet is needed only once.',
+'<b>New phone or factory reset:</b> In "My keys" search the customer\'s name/mobile → tap <b>"Reset phone"</b>. Allowed <b>2 times per key per year</b>. Then type the same code on the new phone.',
+'<b>Buy more keys (top-up):</b> Pay UltraAccounting by UPI (the UPI ID is below in "Buy more keys") → choose the plan and number → tap <b>WhatsApp</b> and send the payment screenshot to <b>+91 76022 92599</b>. The owner adds the keys to your quota.'],
+tip:'<b>Dealer rate:</b> Yearly ₹150 / key · Lifetime ₹350 / key · Family Pack ₹799 / pack (3 codes). Minimum <b>10 keys</b> or <b>4 Family Packs</b> at a time.<br><b>Customer MRP:</b> Yearly ₹299 · Lifetime ₹666 · Family ₹1,499.'}};
+const d=document.getElementById('hwd'),b=document.getElementById('hwb'),s=document.getElementById('hws');
+function show(l){if(!H[l])l='hi';const h=H[l];s.textContent=h.t;b.innerHTML='<ol>'+h.s.map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="tip">'+h.tip+'</div>';
+ document.querySelectorAll('#hw .hwt button').forEach(x=>x.classList.toggle('on',x.dataset.l===l))}
+document.querySelectorAll('#hw .hwt button').forEach(x=>x.addEventListener('click',()=>show(x.dataset.l)));
+document.querySelectorAll('header .lang button').forEach(x=>x.addEventListener('click',()=>show({'বাংলা':'bn','हिंदी':'hi','EN':'en'}[x.textContent.trim()])));
+if(!localStorage.getItem('se_dl_help_seen')){d.open=true;localStorage.setItem('se_dl_help_seen','1')}
+show(localStorage.getItem('se_dl_lang')||'hi');
+})();
+</script>
 <main id="app"><div class="card">Loading…</div></main><div id="msg"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
