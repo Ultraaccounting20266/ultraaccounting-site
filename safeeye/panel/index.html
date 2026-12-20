@@ -17,6 +17,73 @@ iframe{width:100%;height:220px;border:0;border-radius:10px;margin-top:8px}
 a{color:#86efac}
 </style></head><body>
 <header><h1>🛡 SafeEye – Chor Pakad</h1><div class="row lang"><button onclick="setL('bn')">বাংলা</button><button onclick="setL('hi')">हिंदी</button><button onclick="setL('en')">EN</button><span id="who"></span></div></header>
+<style>
+#hw{max-width:820px;margin:0 auto;padding:12px 12px 0;box-sizing:border-box}
+#hw details{background:#16211d;border:1px solid #22c55e;border-radius:14px}
+#hw summary{cursor:pointer;padding:12px 14px;font-weight:700;color:#86efac;font-size:16px;list-style:none}
+#hw summary::-webkit-details-marker{display:none}#hw summary:after{content:' ▾';float:right}#hw details[open] summary:after{content:' ▴'}
+#hw .hwin{padding:0 14px 14px}#hw .hwt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#hw .hwt button{padding:6px 12px;font-size:14px;font-weight:600;background:transparent;color:#86efac;border:1px solid #22c55e}#hw .hwt button.on{background:#22c55e;color:#04140c}
+#hw h4{margin:12px 0 6px;color:#e8f2ee}#hw h4.red{color:#f87171}
+#hw ol{margin:0;padding-left:22px;line-height:1.55}#hw li{margin:0 0 8px}#hw li b{color:#bbf7d0}
+@media(max-width:700px){#hw{padding:10px 10px 0}#hw ol{padding-left:18px}}
+</style>
+<section id="hw"><details id="hwd"><summary id="hws">❓ কিভাবে ব্যবহার করবেন</summary><div class="hwin"><div class="hwt"><button data-l="bn">বাংলা</button><button data-l="hi">हिंदी</button><button data-l="en">English</button></div><div id="hwb"></div></div></details></section>
+<script>
+// Help section only (static text). Does not touch the web panel logic.
+(function(){
+const H={
+bn:{t:'❓ কিভাবে ব্যবহার করবেন',a:'শুরু করুন',b:'ফোন চুরি হলে কী করবেন',s:[
+'<b>অ্যাপ ইনস্টল:</b> <a href="/safeeye/">এখান থেকে</a> SafeEye APK ডাউনলোড করে ইনস্টল করুন। ফোন "অজানা অ্যাপ" অনুমতি চাইলে Allow দিন।',
+'<b>আসান সেটআপ:</b> অ্যাপ খুলে <b>"Aasaan Setup"</b> টিপুন, যা যা অনুমতি চায় সব Allow দিন।',
+'<b>লাইসেন্স কোড:</b> ডিলারের দেওয়া কোড অ্যাপে <b>Licence</b> → কোড লিখুন → <b>Activate</b>। একবার ইন্টারনেট লাগবে।',
+'<b>ওয়েব লগইন বানান:</b> অ্যাপে হোম → <b>Web Panel</b> → লগইন ID (মোবাইল নম্বর) আর পাসওয়ার্ড বানান।',
+'<b>এখানে লগইন করুন:</b> আপনার ফোন, ব্যাটারি, শেষ লোকেশন আর ম্যাপ দেখা যাবে। পরিবারের অন্য ফোন একই লগইন ID দিয়ে জুড়ুন।',
+'<b>বোতাম:</b> 🔊 সাইরেন, 🔒 স্ক্রিন লক, 📷 ছবি (আপনার Gmail-এ যাবে), 📍 লোকেশন। ফোনে ইন্টারনেট থাকলে কাজ হতে <b>প্রায় ১৫ মিনিট</b> লাগতে পারে। অ্যাপ PIN না দেওয়া পর্যন্ত সাইরেন বাজবে।',
+'<b>পুলিশের PDF:</b> অ্যাপে <b>History</b> খুলে PDF বানান – থানায় দেওয়ার জন্য।'],
+x:[
+'অন্য কোনো ফোন বা কম্পিউটার থেকে <b>এই পেজে লগইন</b> করুন।',
+'<b>🔊 সাইরেন</b> আর <b>📍 নতুন লোকেশন</b> টিপুন। <b>📷 ছবি</b>-ও টিপুন – ছবি আপনার Gmail-এ আসবে।',
+'ম্যাপে জায়গা দেখুন। <b>একা চোরের কাছে যাবেন না</b> – পুলিশকে জানান।',
+'অ্যাপের History থেকে <b>পুলিশ PDF</b> নিয়ে থানায় অভিযোগ করুন।',
+'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> ওয়েবসাইটে চুরি যাওয়া ফোন <b>ব্লক</b> করুন। SIM বন্ধ করতে আপনার SIM কোম্পানিকেও জানান।']},
+hi:{t:'❓ कैसे इस्तेमाल करें',a:'शुरू करें',b:'फोन चोरी हो जाए तो क्या करें',s:[
+'<b>ऐप इंस्टॉल:</b> <a href="/safeeye/">यहाँ से</a> SafeEye APK डाउनलोड करके इंस्टॉल करें। फोन "अनजान ऐप" की अनुमति माँगे तो Allow करें।',
+'<b>आसान सेटअप:</b> ऐप खोलें, <b>"Aasaan Setup"</b> दबाएँ, जो भी अनुमति माँगे सब Allow करें।',
+'<b>लाइसेंस कोड:</b> डीलर से मिला कोड ऐप में <b>Licence</b> → कोड लिखें → <b>Activate</b>। एक बार इंटरनेट चाहिए।',
+'<b>वेब लॉगिन बनाएँ:</b> ऐप में होम → <b>Web Panel</b> → लॉगिन ID (मोबाइल नंबर) और पासवर्ड बनाएँ।',
+'<b>यहाँ लॉगिन करें:</b> आपके फोन, बैटरी, आखिरी लोकेशन और नक्शा दिखेगा। परिवार के दूसरे फोन इसी लॉगिन ID से जोड़ें।',
+'<b>बटन:</b> 🔊 सायरन, 🔒 स्क्रीन लॉक, 📷 फोटो (आपके Gmail पर), 📍 लोकेशन। फोन में इंटरनेट हो तो काम होने में <b>लगभग 15 मिनट</b> लग सकते हैं। ऐप PIN डालने तक सायरन बजता रहेगा।',
+'<b>पुलिस PDF:</b> ऐप में <b>History</b> खोलकर PDF बनाएँ – थाने में देने के लिए।'],
+x:[
+'किसी दूसरे फोन या कंप्यूटर से <b>इस पेज पर लॉगिन</b> करें।',
+'<b>🔊 सायरन</b> और <b>📍 नई लोकेशन</b> दबाएँ। <b>📷 फोटो</b> भी दबाएँ – फोटो आपके Gmail में आएगी।',
+'नक्शे में जगह देखें। <b>अकेले चोर के पास न जाएँ</b> – पुलिस को बताएँ।',
+'ऐप की History से <b>पुलिस PDF</b> लेकर थाने में शिकायत करें।',
+'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> वेबसाइट पर चोरी हुआ फोन <b>ब्लॉक</b> करें। SIM बंद कराने के लिए अपनी SIM कंपनी को भी बताएँ।']},
+en:{t:'❓ How to use',a:'Getting started',b:'If your phone is stolen',s:[
+'<b>Install the app:</b> Download the SafeEye APK <a href="/safeeye/">from here</a> and install it. If the phone asks to allow "unknown apps", tap Allow.',
+'<b>Easy setup:</b> Open the app, tap <b>"Aasaan Setup"</b> and Allow every permission it asks for.',
+'<b>Licence code:</b> Type the code from your dealer in the app: <b>Licence</b> → code → <b>Activate</b>. Internet is needed once.',
+'<b>Make your web login:</b> In the app go to Home → <b>Web Panel</b> → set a login ID (mobile number) and password.',
+'<b>Log in here:</b> You see your phones, battery, last location and a map. Add your family\'s phones with the same login ID.',
+'<b>Buttons:</b> 🔊 Siren, 🔒 Lock screen, 📷 Photo (sent to your Gmail), 📍 Location. When the phone has internet it can take <b>up to about 15 minutes</b>. The siren rings until the app PIN is entered.',
+'<b>Police PDF:</b> In the app open <b>History</b> and make the PDF to give to the police.'],
+x:[
+'From any other phone or computer, <b>log in on this page</b>.',
+'Tap <b>🔊 Siren</b> and <b>📍 New location</b>. Tap <b>📷 Photo</b> too – the photo comes to your Gmail.',
+'See the place on the map. <b>Do not go to the thief alone</b> – tell the police.',
+'Take the <b>Police PDF</b> from the app\'s History and file a complaint at the police station.',
+'<b>Block</b> the stolen phone on the <a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> website. Also ask your SIM company to block the SIM.']}};
+const d=document.getElementById('hwd'),b=document.getElementById('hwb'),s=document.getElementById('hws'),li=a=>'<ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+function show(l){if(!H[l])l='bn';const h=H[l];s.textContent=h.t;b.innerHTML='<h4>'+h.a+'</h4>'+li(h.s)+'<h4 class="red">🚨 '+h.b+'</h4>'+li(h.x);
+ document.querySelectorAll('#hw .hwt button').forEach(x=>x.classList.toggle('on',x.dataset.l===l))}
+document.querySelectorAll('#hw .hwt button').forEach(x=>x.addEventListener('click',()=>show(x.dataset.l)));
+document.querySelectorAll('header .lang button').forEach(x=>x.addEventListener('click',()=>show({'বাংলা':'bn','हिंदी':'hi','EN':'en'}[x.textContent.trim()])));
+if(!localStorage.getItem('se_help_seen')){d.open=true;localStorage.setItem('se_help_seen','1')}
+show(localStorage.getItem('se_lang')||'bn');
+})();
+</script>
 <main id="app"></main><div id="msg"></div>
 <script>
 // Static page. Talks only to the SafeEye RPCs on the UltraAccounting Billing Supabase (public anon key; every RPC checks the session).
@@ -74,7 +141,7 @@ async function dev(id,a){let name='';if(a==='rename'){const d=D.devices.find(x=>
  try{const j=await rpc('se_web_device',{p_token:TOK,p_device:id,p_action:a,p_name:name});if(!j.ok)return toast(j.code);load()}catch(e){toast(t('net'))}}
 async function delAcc(){const p=prompt(t('delq'));if(!p)return;try{const j=await rpc('se_web_delete_account',{p_token:TOK,p_pass:p});if(!j.ok)return toast(t('wrong'));toast(t('deleted'));TOK='';localStorage.removeItem('se_tok');loginView()}catch(e){toast(t('net'))}}
 function render(){if(!D){return TOK?load():loginView()}
- $('who').innerHTML=`<span class="muted" style="color:#d1fae5">${esc(D.login)}</span> <button class="s o" style="color:#fff;border-color:#fff" onclick="logout()">${t('out')}</button>`;
+ $('who').innerHTML=`<span class="muted" style="color:#d1fae5">${esc(D.login)}</span> <button class="s" style="background:#ef4444;color:#fff;border:0" onclick="logout()">${t('out')}</button>`;
  const devs=D.devices.map(d=>{const has=d.lat!=null,mp=has?`https://maps.google.com/?q=${d.lat},${d.lng}`:'';
   const bb=has?`${d.lng-0.006},${d.lat-0.004},${d.lng+0.006},${d.lat+0.004}`:'';
   return `<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">📱 ${esc(d.nickname||d.name||'Phone')}${d.nickname?' <span class="muted">('+esc(d.name)+')</span>':''}</b><span class="${d.armed&&!d.stale?'ok':'bad'}">${d.armed&&!d.stale?t('on'):t('off')}</span></div>
