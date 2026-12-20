@@ -41,6 +41,16 @@
               "strict_min_version": "109.0"
             }
           }
+        },
+        {
+          "version": "1.3.5",
+          "update_link": "https://ultraaccounting-software.onrender.com/slipsaver/UA-SlipSaver-1.3.5.xpi",
+          "update_hash": "sha256:24577dfe8988bff653823b83ddafd1d3447e2e0ab4edad07691c4fd26b8af88a",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "109.0"
+            }
+          }
         }
       ]
     }
