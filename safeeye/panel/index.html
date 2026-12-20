@@ -15,6 +15,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;bord
 iframe{width:100%;height:220px;border:0;border-radius:10px;margin-top:8px}
 #msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#e8f2ee;color:#0d1512;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
 a{color:#86efac}
+.th{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.th img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #2c5446;cursor:zoom-in;background:#0d1512}
+.gal img{width:84px;height:84px}.gm{display:inline-block;margin-top:6px;padding:5px 9px;border:1px solid #22c55e;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:10;padding:12px;box-sizing:border-box}
+#lb img{max-width:100%;max-height:80vh;border-radius:10px}#lb p{color:#e8f2ee;text-align:center;margin:10px 0 0}
 </style></head><body>
 <header><h1>🛡 SafeEye – Chor Pakad</h1><div class="row lang"><button onclick="setL('bn')">বাংলা</button><button onclick="setL('hi')">हिंदी</button><button onclick="setL('en')">EN</button><span id="who"></span></div></header>
 <style>
@@ -46,7 +50,9 @@ x:[
 '<b>🔊 সাইরেন</b> আর <b>📍 নতুন লোকেশন</b> টিপুন। <b>📷 ছবি</b>-ও টিপুন – ছবি আপনার Gmail-এ আসবে।',
 'ম্যাপে জায়গা দেখুন। <b>একা চোরের কাছে যাবেন না</b> – পুলিশকে জানান।',
 'অ্যাপের History থেকে <b>পুলিশ PDF</b> নিয়ে থানায় অভিযোগ করুন।',
-'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> ওয়েবসাইটে চুরি যাওয়া ফোন <b>ব্লক</b> করুন। SIM বন্ধ করতে আপনার SIM কোম্পানিকেও জানান।']},
+'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> ওয়েবসাইটে চুরি যাওয়া ফোন <b>ব্লক</b> করুন। SIM বন্ধ করতে আপনার SIM কোম্পানিকেও জানান।',
+'<b>📄 পুলিশ PDF এখান থেকেও:</b> ফোন চুরি গেলেও এই প্যানেলে ফোনের নিচে <b>"পুলিশ PDF"</b> টিপুন – সময়, লোকেশন, ছবি সহ রিপোর্ট তৈরি হবে।',
+'<b>টিপ:</b> ফোন চুরি হলে Gmail-এর OTP সেই ফোনেই আসতে পারে; তাই বাড়ির অন্য কারো Gmail অ্যাপের <b>দ্বিতীয় অ্যালার্ট ইমেলে</b> দিন, আর <a href="https://myaccount.google.com/two-step-verification/backup-codes" target="_blank" rel="noopener">Google backup codes</a> লিখে যত্নে রাখুন। ওয়েব প্যানেল লগইন (মোবাইল + পাসওয়ার্ড) কোনো OTP ছাড়াই চলে।']},
 hi:{t:'❓ कैसे इस्तेमाल करें',a:'शुरू करें',b:'फोन चोरी हो जाए तो क्या करें',s:[
 '<b>ऐप इंस्टॉल:</b> <a href="/safeeye/">यहाँ से</a> SafeEye APK डाउनलोड करके इंस्टॉल करें। फोन "अनजान ऐप" की अनुमति माँगे तो Allow करें।',
 '<b>आसान सेटअप:</b> ऐप खोलें, <b>"Aasaan Setup"</b> दबाएँ, जो भी अनुमति माँगे सब Allow करें।',
@@ -60,7 +66,9 @@ x:[
 '<b>🔊 सायरन</b> और <b>📍 नई लोकेशन</b> दबाएँ। <b>📷 फोटो</b> भी दबाएँ – फोटो आपके Gmail में आएगी।',
 'नक्शे में जगह देखें। <b>अकेले चोर के पास न जाएँ</b> – पुलिस को बताएँ।',
 'ऐप की History से <b>पुलिस PDF</b> लेकर थाने में शिकायत करें।',
-'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> वेबसाइट पर चोरी हुआ फोन <b>ब्लॉक</b> करें। SIM बंद कराने के लिए अपनी SIM कंपनी को भी बताएँ।']},
+'<a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> वेबसाइट पर चोरी हुआ फोन <b>ब्लॉक</b> करें। SIM बंद कराने के लिए अपनी SIM कंपनी को भी बताएँ।',
+'<b>📄 पुलिस PDF यहाँ से भी:</b> फोन चोरी हो जाए तब भी इस पैनल में फोन के नीचे <b>"पुलिस PDF"</b> दबाएँ – समय, लोकेशन, फोटो के साथ रिपोर्ट बनेगी।',
+'<b>टिप:</b> फोन चोरी हुआ तो Gmail का OTP उसी फोन पर आ सकता है; इसलिए घर के किसी और का Gmail ऐप में <b>दूसरे अलर्ट ईमेल</b> में डालें, और <a href="https://myaccount.google.com/two-step-verification/backup-codes" target="_blank" rel="noopener">Google backup codes</a> लिखकर संभाल कर रखें। वेब पैनल लॉगिन (मोबाइल + पासवर्ड) बिना OTP चलता है।']},
 en:{t:'❓ How to use',a:'Getting started',b:'If your phone is stolen',s:[
 '<b>Install the app:</b> Download the SafeEye APK <a href="/safeeye/">from here</a> and install it. If the phone asks to allow "unknown apps", tap Allow.',
 '<b>Easy setup:</b> Open the app, tap <b>"Aasaan Setup"</b> and Allow every permission it asks for.',
@@ -74,7 +82,9 @@ x:[
 'Tap <b>🔊 Siren</b> and <b>📍 New location</b>. Tap <b>📷 Photo</b> too – the photo comes to your Gmail.',
 'See the place on the map. <b>Do not go to the thief alone</b> – tell the police.',
 'Take the <b>Police PDF</b> from the app\'s History and file a complaint at the police station.',
-'<b>Block</b> the stolen phone on the <a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> website. Also ask your SIM company to block the SIM.']}};
+'<b>Block</b> the stolen phone on the <a href="https://www.sancharsaathi.gov.in/" target="_blank" rel="noopener">Sanchar Saathi</a> website. Also ask your SIM company to block the SIM.',
+'<b>📄 Police PDF from here too:</b> even when the phone is gone, tap <b>"Police PDF"</b> under the phone in this panel – a report with times, locations and photos is made.',
+'<b>Tip:</b> if your phone is stolen, the Gmail OTP may come to that same phone. So put a family member\'s Gmail as the <b>second alert email</b> in the app, and write down your <a href="https://myaccount.google.com/two-step-verification/backup-codes" target="_blank" rel="noopener">Google backup codes</a>. The web panel login (mobile + password) works without any OTP.']}};
 const d=document.getElementById('hwd'),b=document.getElementById('hwb'),s=document.getElementById('hws'),li=a=>'<ol>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ol>';
 function show(l){if(!H[l])l='bn';const h=H[l];s.textContent=h.t;b.innerHTML='<h4>'+h.a+'</h4>'+li(h.s)+'<h4 class="red">🚨 '+h.b+'</h4>'+li(h.x);
  document.querySelectorAll('#hw .hwt button').forEach(x=>x.classList.toggle('on',x.dataset.l===l))}
@@ -84,12 +94,12 @@ if(!localStorage.getItem('se_help_seen')){d.open=true;localStorage.setItem('se_h
 show(localStorage.getItem('se_lang')||'bn');
 })();
 </script>
-<main id="app"></main><div id="msg"></div>
+<main id="app"></main><div id="msg"></div><div id="lb" onclick="this.style.display='none'"><img id="lbi" alt=""><p id="lbt"></p></div>
 <script>
 // Static page. Talks only to the SafeEye RPCs on the UltraAccounting Billing Supabase (public anon key; every RPC checks the session).
 const SB='https://ochdzpcxrhlzloxbnzua.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jaGR6cGN4cmhsemxveGJuenVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0ODMyNDgsImV4cCI6MjEwOTA1OTI0OH0.ydBBoTuNF1qsQMYN0LMS4GZbie98iZ60Bj0et0-jWcw';
 const T={
-en:{login:'Log in',stale:'⚠ No contact for 24 h – protection removed or phone off/offline',admin:'⚠ Device admin OFF – SafeEye may be removed',rename:'Name',renq:'Name for this phone (e.g. Papa, Beta, Shop):',remove:'Remove',remq:'Remove this phone from your login? (it can be added again from the app)',lic:'Licence',family:'Family: add each family phone with the same login ID inside its SafeEye app (Web panel). Each phone needs its own licence.',lid:'Login ID (mobile number)',pw:'Password',lhelp:'Create the login inside the SafeEye app: Home → Web panel. Forgot password? Open the app → Web panel → Change web password.',
+en:{login:'Log in',gm:"📧 See in Gmail",big:"Full-size photo is in your Gmail",gal:"Recent photos (small copies, 30 days)",pdf:"📄 Police PDF",ownq:"Owner name for the police report:",ownp:"Owner mobile number:",r_title:"Mobile Phone Theft / Loss – Evidence Report",r_owner:"Owner",r_mobile:"Owner mobile",r_phone:"Phone (model)",r_devid:"SafeEye Device ID",r_imei:"(write from the phone box or bill)",r_last:"Last known location",r_seen:"Last contact with server",r_alerts:"Alerts recorded by SafeEye",r_time:"Time",r_event:"Event",r_loc:"Location",r_photos:"Photos",r_ss:"Block the phone on Sanchar Saathi (CEIR): https://www.sancharsaathi.gov.in – with this report and the FIR / complaint number. Also ask your SIM company to block the SIM.",r_made:"Made from the SafeEye web panel on",r_sign:"Owner signature: ____________________      Date: ______________",r_print:"🖨 Print / Save as PDF",r_gm:"Full-size photos are in the owner's Gmail – search the Alert ID.",r_id:"Alert ID",r_none:"No alerts",r_police:"Police station / complaint no.: ______________________________",popup:"Allow pop-ups for this page to make the PDF.",note:"Full photos and recordings are in your own Gmail (tap \"See in Gmail\"). Small photo copies (last 10 per phone) are kept 30 days only for this panel; alerts older than 90 days are deleted automatically.",stale:'⚠ No contact for 24 h – protection removed or phone off/offline',admin:'⚠ Device admin OFF – SafeEye may be removed',rename:'Name',renq:'Name for this phone (e.g. Papa, Beta, Shop):',remove:'Remove',remq:'Remove this phone from your login? (it can be added again from the app)',lic:'Licence',family:'Family: add each family phone with the same login ID inside its SafeEye app (Web panel). Each phone needs its own licence.',lid:'Login ID (mobile number)',pw:'Password',lhelp:'Create the login inside the SafeEye app: Home → Web panel. Forgot password? Open the app → Web panel → Change web password.',
  wrong:'Wrong login ID or password',locked:'Too many wrong tries. Wait 15 minutes.',net:'No internet / server not reachable',out:'Log out',
  phones:'My phones',on:'Protection ON',off:'Protection OFF',seen:'Last contact',bat:'Battery',loc:'Last location',noloc:'No location yet',map:'Open in Google Maps',
  siren:'🔊 Siren',stop:'🔇 Stop siren',lock:'🔒 Lock screen',photo:'📷 New photo (to Gmail)',locate:'📍 New location',
@@ -97,9 +107,9 @@ en:{login:'Log in',stale:'⚠ No contact for 24 h – protection removed or phon
  cs:'Sure? The phone will ring loudly until the app PIN is entered.',cl:'Lock the phone screen now?',
  cmds:'Requests',ev:'Alerts',noev:'No alerts yet',st:{pending:'waiting',sent:'delivered',done:'done',failed:'failed',expired:'expired'},
  photos:'photo(s) in your Gmail',del:'Delete my account and data',delq:'Type your password to delete your login, phones and alert list from the server:',deleted:'Deleted.',
- note:'Photos and recordings are never on this server – they are in your own Gmail. Alerts older than 90 days are deleted automatically.',priv:'Privacy policy',
+ priv:'Privacy policy',
  kinds:{ADMIN_DISABLE_REQUEST:'Tried to remove SafeEye',ADMIN_DISABLED:'Device admin turned OFF',WRONG_UNLOCK:'Wrong unlock',SIM_CHANGE:'SIM removed/changed',CHARGER_REMOVED:'Charger removed',POCKET_REMOVED:'Taken out of pocket',SWITCH_OFF_ATTEMPT:'Switch-off attempt',TEST:'Test',REMOTE:'Web panel request'},ago:['just now','min ago','h ago','days ago']},
-hi:{login:'लॉगिन',stale:'⚠ 24 घंटे से संपर्क नहीं – सुरक्षा हटाई गई या फोन बंद/ऑफलाइन',admin:'⚠ डिवाइस एडमिन बंद – SafeEye हटाया जा सकता है',rename:'नाम',renq:'इस फोन का नाम (जैसे पापा, बेटा, दुकान):',remove:'हटाएँ',remq:'इस फोन को अपने लॉगिन से हटाएँ? (ऐप से फिर जोड़ सकते हैं)',lic:'लाइसेंस',family:'फैमिली: हर फैमिली फोन के SafeEye ऐप (वेब पैनल) में यही लॉगिन ID डालें। हर फोन का अपना लाइसेंस चाहिए।',lid:'लॉगिन ID (मोबाइल नंबर)',pw:'पासवर्ड',lhelp:'लॉगिन SafeEye ऐप में बनाएँ: होम → वेब पैनल। पासवर्ड भूल गए? ऐप खोलें → वेब पैनल → वेब पासवर्ड बदलें।',
+hi:{login:'लॉगिन',gm:"📧 Gmail में देखो",big:"बड़ी फोटो आपके Gmail में है",gal:"हाल की फोटो (छोटी कॉपी, 30 दिन)",pdf:"📄 पुलिस PDF",ownq:"पुलिस रिपोर्ट के लिए मालिक का नाम:",ownp:"मालिक का मोबाइल नंबर:",r_title:"मोबाइल फोन चोरी / गुम – सबूत रिपोर्ट",r_owner:"मालिक",r_mobile:"मालिक का मोबाइल",r_phone:"फोन (मॉडल)",r_devid:"SafeEye डिवाइस ID",r_imei:"(फोन के डिब्बे या बिल से लिखें)",r_last:"आखिरी ज्ञात लोकेशन",r_seen:"सर्वर से आखिरी संपर्क",r_alerts:"SafeEye के दर्ज अलर्ट",r_time:"समय",r_event:"घटना",r_loc:"लोकेशन",r_photos:"फोटो",r_ss:"Sanchar Saathi (CEIR) पर फोन ब्लॉक करें: https://www.sancharsaathi.gov.in – इस रिपोर्ट और FIR / शिकायत नंबर के साथ। SIM बंद कराने के लिए SIM कंपनी को भी बताएँ।",r_made:"SafeEye वेब पैनल से बनाया गया:",r_sign:"मालिक के हस्ताक्षर: ____________________      तारीख: ______________",r_print:"🖨 प्रिंट / PDF सेव करें",r_gm:"पूरी फोटो मालिक के Gmail में हैं – अलर्ट ID से खोजें।",r_id:"अलर्ट ID",r_none:"कोई अलर्ट नहीं",r_police:"थाना / शिकायत नंबर: ______________________________",popup:"PDF बनाने के लिए इस पेज के pop-up चालू करें।",note:"पूरी फोटो और रिकॉर्डिंग आपके अपने Gmail में हैं (\"Gmail में देखो\" दबाएँ)। छोटी फोटो कॉपी (हर फोन की आखिरी 10) सिर्फ इस पैनल के लिए 30 दिन रहती हैं; 90 दिन से पुराने अलर्ट अपने आप मिटते हैं।",stale:'⚠ 24 घंटे से संपर्क नहीं – सुरक्षा हटाई गई या फोन बंद/ऑफलाइन',admin:'⚠ डिवाइस एडमिन बंद – SafeEye हटाया जा सकता है',rename:'नाम',renq:'इस फोन का नाम (जैसे पापा, बेटा, दुकान):',remove:'हटाएँ',remq:'इस फोन को अपने लॉगिन से हटाएँ? (ऐप से फिर जोड़ सकते हैं)',lic:'लाइसेंस',family:'फैमिली: हर फैमिली फोन के SafeEye ऐप (वेब पैनल) में यही लॉगिन ID डालें। हर फोन का अपना लाइसेंस चाहिए।',lid:'लॉगिन ID (मोबाइल नंबर)',pw:'पासवर्ड',lhelp:'लॉगिन SafeEye ऐप में बनाएँ: होम → वेब पैनल। पासवर्ड भूल गए? ऐप खोलें → वेब पैनल → वेब पासवर्ड बदलें।',
  wrong:'गलत लॉगिन ID या पासवर्ड',locked:'बहुत बार गलत। 15 मिनट रुकें।',net:'इंटरनेट नहीं / सर्वर नहीं मिला',out:'लॉगआउट',
  phones:'मेरे फोन',on:'सुरक्षा चालू',off:'सुरक्षा बंद',seen:'आखिरी संपर्क',bat:'बैटरी',loc:'आखिरी लोकेशन',noloc:'अभी लोकेशन नहीं',map:'Google Maps में खोलें',
  siren:'🔊 सायरन',stop:'🔇 सायरन बंद',lock:'🔒 स्क्रीन लॉक',photo:'📷 नई फोटो (Gmail पर)',locate:'📍 नई लोकेशन',
@@ -107,9 +117,9 @@ hi:{login:'लॉगिन',stale:'⚠ 24 घंटे से संपर्क
  cs:'पक्का? ऐप PIN डालने तक फोन ज़ोर से बजेगा।',cl:'अभी फोन की स्क्रीन लॉक करें?',
  cmds:'अनुरोध',ev:'अलर्ट',noev:'अभी कोई अलर्ट नहीं',st:{pending:'इंतज़ार',sent:'पहुँचा',done:'हो गया',failed:'फेल',expired:'समय खत्म'},
  photos:'फोटो आपके Gmail में',del:'मेरा अकाउंट और डेटा मिटाएँ',delq:'सर्वर से लॉगिन, फोन और अलर्ट सूची मिटाने के लिए पासवर्ड लिखें:',deleted:'मिटा दिया।',
- note:'फोटो और रिकॉर्डिंग इस सर्वर पर कभी नहीं – वे आपके अपने Gmail में हैं। 90 दिन से पुराने अलर्ट अपने आप मिटते हैं।',priv:'प्राइवेसी पॉलिसी',
+ priv:'प्राइवेसी पॉलिसी',
  kinds:{ADMIN_DISABLE_REQUEST:'SafeEye हटाने की कोशिश',ADMIN_DISABLED:'डिवाइस एडमिन बंद',WRONG_UNLOCK:'गलत अनलॉक',SIM_CHANGE:'SIM निकाला/बदला',CHARGER_REMOVED:'चार्जर निकाला',POCKET_REMOVED:'जेब से निकाला',SWITCH_OFF_ATTEMPT:'बंद करने की कोशिश',TEST:'टेस्ट',REMOTE:'वेब पैनल अनुरोध'},ago:['अभी','मिनट पहले','घंटे पहले','दिन पहले']},
-bn:{login:'লগইন',stale:'⚠ 24 ঘণ্টা কোনো যোগাযোগ নেই – সুরক্ষা সরানো হয়েছে বা ফোন বন্ধ/অফলাইন',admin:'⚠ ডিভাইস অ্যাডমিন বন্ধ – SafeEye সরানো হতে পারে',rename:'নাম',renq:'এই ফোনের নাম (যেমন বাবা, ছেলে, দোকান):',remove:'সরান',remq:'এই ফোনটি আপনার লগইন থেকে সরাবেন? (অ্যাপ থেকে আবার যোগ করা যাবে)',lic:'লাইসেন্স',family:'ফ্যামিলি: পরিবারের প্রতিটি ফোনের SafeEye অ্যাপে (ওয়েব প্যানেল) একই লগইন ID দিন। প্রতিটি ফোনের নিজের লাইসেন্স লাগবে।',lid:'লগইন ID (মোবাইল নম্বর)',pw:'পাসওয়ার্ড',lhelp:'লগইন SafeEye অ্যাপে বানান: হোম → ওয়েব প্যানেল। পাসওয়ার্ড ভুলে গেছেন? অ্যাপ খুলুন → ওয়েব প্যানেল → ওয়েব পাসওয়ার্ড বদলান।',
+bn:{login:'লগইন',gm:"📧 Gmail-এ দেখুন",big:"বড় ছবি আপনার Gmail-এ আছে",gal:"সাম্প্রতিক ছবি (ছোট কপি, 30 দিন)",pdf:"📄 পুলিশ PDF",ownq:"পুলিশ রিপোর্টের জন্য মালিকের নাম:",ownp:"মালিকের মোবাইল নম্বর:",r_title:"মোবাইল ফোন চুরি / হারানো – প্রমাণ রিপোর্ট",r_owner:"মালিক",r_mobile:"মালিকের মোবাইল",r_phone:"ফোন (মডেল)",r_devid:"SafeEye ডিভাইস ID",r_imei:"(ফোনের বাক্স বা বিল থেকে লিখুন)",r_last:"শেষ জানা লোকেশন",r_seen:"সার্ভারের সাথে শেষ যোগাযোগ",r_alerts:"SafeEye-এর রেকর্ড করা অ্যালার্ট",r_time:"সময়",r_event:"ঘটনা",r_loc:"লোকেশন",r_photos:"ছবি",r_ss:"Sanchar Saathi (CEIR)-এ ফোন ব্লক করুন: https://www.sancharsaathi.gov.in – এই রিপোর্ট আর FIR / অভিযোগ নম্বর সহ। SIM বন্ধ করতে SIM কোম্পানিকেও জানান।",r_made:"SafeEye ওয়েব প্যানেল থেকে তৈরি:",r_sign:"মালিকের স্বাক্ষর: ____________________      তারিখ: ______________",r_print:"🖨 প্রিন্ট / PDF সেভ করুন",r_gm:"পুরো ছবি মালিকের Gmail-এ আছে – অ্যালার্ট ID দিয়ে খুঁজুন।",r_id:"অ্যালার্ট ID",r_none:"কোনো অ্যালার্ট নেই",r_police:"থানা / অভিযোগ নম্বর: ______________________________",popup:"PDF বানাতে এই পেজের pop-up চালু করুন।",note:"পুরো ছবি আর রেকর্ডিং আপনার নিজের Gmail-এ (\"Gmail-এ দেখুন\" টিপুন)। ছোট ছবির কপি (প্রতি ফোনের শেষ 10টি) শুধু এই প্যানেলের জন্য 30 দিন থাকে; 90 দিনের পুরনো অ্যালার্ট নিজে থেকে মুছে যায়।",stale:'⚠ 24 ঘণ্টা কোনো যোগাযোগ নেই – সুরক্ষা সরানো হয়েছে বা ফোন বন্ধ/অফলাইন',admin:'⚠ ডিভাইস অ্যাডমিন বন্ধ – SafeEye সরানো হতে পারে',rename:'নাম',renq:'এই ফোনের নাম (যেমন বাবা, ছেলে, দোকান):',remove:'সরান',remq:'এই ফোনটি আপনার লগইন থেকে সরাবেন? (অ্যাপ থেকে আবার যোগ করা যাবে)',lic:'লাইসেন্স',family:'ফ্যামিলি: পরিবারের প্রতিটি ফোনের SafeEye অ্যাপে (ওয়েব প্যানেল) একই লগইন ID দিন। প্রতিটি ফোনের নিজের লাইসেন্স লাগবে।',lid:'লগইন ID (মোবাইল নম্বর)',pw:'পাসওয়ার্ড',lhelp:'লগইন SafeEye অ্যাপে বানান: হোম → ওয়েব প্যানেল। পাসওয়ার্ড ভুলে গেছেন? অ্যাপ খুলুন → ওয়েব প্যানেল → ওয়েব পাসওয়ার্ড বদলান।',
  wrong:'ভুল লগইন ID বা পাসওয়ার্ড',locked:'অনেকবার ভুল। 15 মিনিট অপেক্ষা করুন।',net:'ইন্টারনেট নেই / সার্ভার পাওয়া যাচ্ছে না',out:'লগআউট',
  phones:'আমার ফোন',on:'সুরক্ষা চালু',off:'সুরক্ষা বন্ধ',seen:'শেষ যোগাযোগ',bat:'ব্যাটারি',loc:'শেষ লোকেশন',noloc:'এখনো লোকেশন নেই',map:'Google Maps-এ খুলুন',
  siren:'🔊 সাইরেন',stop:'🔇 সাইরেন বন্ধ',lock:'🔒 স্ক্রিন লক',photo:'📷 নতুন ছবি (Gmail-এ)',locate:'📍 নতুন লোকেশন',
@@ -117,9 +127,11 @@ bn:{login:'লগইন',stale:'⚠ 24 ঘণ্টা কোনো যোগা
  cs:'নিশ্চিত? অ্যাপ PIN না দেওয়া পর্যন্ত ফোন জোরে বাজবে।',cl:'এখনই ফোনের স্ক্রিন লক করবেন?',
  cmds:'অনুরোধ',ev:'অ্যালার্ট',noev:'এখনো কোনো অ্যালার্ট নেই',st:{pending:'অপেক্ষায়',sent:'পৌঁছেছে',done:'হয়েছে',failed:'ব্যর্থ',expired:'সময় শেষ'},
  photos:'ছবি আপনার Gmail-এ',del:'আমার অ্যাকাউন্ট ও তথ্য মুছুন',delq:'সার্ভার থেকে লগইন, ফোন আর অ্যালার্ট তালিকা মুছতে পাসওয়ার্ড লিখুন:',deleted:'মুছে ফেলা হয়েছে।',
- note:'ছবি আর রেকর্ডিং এই সার্ভারে কখনো থাকে না – সেগুলো আপনার নিজের Gmail-এ। 90 দিনের পুরনো অ্যালার্ট নিজে থেকে মুছে যায়।',priv:'প্রাইভেসি পলিসি',
+ priv:'প্রাইভেসি পলিসি',
  kinds:{ADMIN_DISABLE_REQUEST:'SafeEye সরানোর চেষ্টা',ADMIN_DISABLED:'ডিভাইস অ্যাডমিন বন্ধ',WRONG_UNLOCK:'ভুল আনলক',SIM_CHANGE:'SIM খোলা/বদল',CHARGER_REMOVED:'চার্জার খোলা',POCKET_REMOVED:'পকেট থেকে বের',SWITCH_OFF_ATTEMPT:'বন্ধ করার চেষ্টা',TEST:'টেস্ট',REMOTE:'ওয়েব প্যানেল অনুরোধ'},ago:['এইমাত্র','মিনিট আগে','ঘণ্টা আগে','দিন আগে']}};
 let L=localStorage.getItem('se_lang')||'bn',TOK=localStorage.getItem('se_tok')||'',D=null,timer=null;
+// 1.4: small photo copies (private storage, signed URLs valid 1 h) via Edge Function "safeeye-thumbs"; full photos stay in Gmail
+const FN=SB+'/functions/v1/safeeye-thumbs';let TH={at:0,maxEv:-1,list:[]};
 const t=k=>T[L][k],$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setL(l){L=l;localStorage.setItem('se_lang',l);document.documentElement.lang=l;render()}
 function toast(s){const m=$('msg');m.textContent=s;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',4500)}
@@ -133,8 +145,46 @@ function loginView(){$('who').innerHTML='';$('app').innerHTML=`<div class="card"
 async function login(){const l=$('l').value.trim(),p=$('p').value;if(!l||!p)return;try{const j=await rpc('se_login',{p_login:l,p_pass:p});
  if(!j.ok)return toast(j.code==='LOCKED'?t('locked'):t('wrong'));TOK=j.token;localStorage.setItem('se_tok',TOK);load()}catch(e){toast(t('net'))}}
 async function logout(){try{await rpc('se_web_logout',{p_token:TOK})}catch(e){}TOK='';localStorage.removeItem('se_tok');D=null;clearInterval(timer);loginView()}
-async function load(){if(!TOK)return loginView();try{const j=await rpc('se_web_data',{p_token:TOK});if(!j.ok){TOK='';localStorage.removeItem('se_tok');return loginView()}D=j;render();
+async function load(){if(!TOK)return loginView();try{const j=await rpc('se_web_data',{p_token:TOK});if(!j.ok){TOK='';localStorage.removeItem('se_tok');return loginView()}D=j;render();thumbs(false);
  clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},60000)}catch(e){toast(t('net'))}}
+async function thumbs(force){if(!D||!D.thumbs){TH.list=[];return}const mx=D.events.reduce((m,e)=>Math.max(m,e.id),0);
+ if(!force&&TH.at&&Date.now()-TH.at<45*6e4&&mx===TH.maxEv)return;
+ try{const r=await fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:AK,Authorization:'Bearer '+AK},body:JSON.stringify({action:'list',session:TOK})});
+  const j=await r.json();if(j.ok){TH={at:Date.now(),maxEv:mx,list:j.thumbs||[]};render()}}catch(e){}}
+const thOf=(dev,ev)=>TH.list.filter(x=>ev!=null?x.event_ref===ev:x.device_ref===dev);
+function zoom(i){const x=TH.list.find(y=>String(y.id)===String(i));if(!x)return;$('lbi').src=x.url;$('lbt').textContent='📷 '+fdt(x.at)+' · '+t('big');$('lb').style.display='flex'}
+function thHtml(list,cls){return list.length?`<div class="th ${cls||''}">${list.map(x=>`<img loading="lazy" src="${esc(x.url)}" alt="" onclick="zoom('${esc(x.id)}')">`).join('')}</div>`:''}
+// Gmail search for one alert: 1.4 phones put the alert ID (e.g. SEM4X2K9QZ) in the email subject; older alerts: time window
+function gmUrl(e){const s=Math.floor(new Date(e.at).getTime()/1000);
+ return 'https://mail.google.com/mail/u/0/#search/'+encodeURIComponent(e.mail_id?e.mail_id:`SafeEye after:${s-120} before:${s+1800}`)}
+// Police PDF built in the browser (print → Save as PDF): works even when the phone itself is gone
+function pdf(devId,evId){const d=D.devices.find(x=>x.id===devId);if(!d)return;
+ let own=localStorage.getItem('se_owner')||'',mob=localStorage.getItem('se_owner_mob')||(/^\d{10}$/.test(D.login)?D.login:'');
+ const a=prompt(t('ownq'),own);if(a===null)return;own=a.trim();const b=prompt(t('ownp'),mob);if(b===null)return;mob=b.trim();
+ localStorage.setItem('se_owner',own);localStorage.setItem('se_owner_mob',mob);
+ const evs=D.events.filter(e=>e.device_ref===devId&&(evId==null||e.id===evId));const kn=k=>t('kinds')[k]||k;
+ const ml=(la,ln)=>la!=null?`<a href="https://maps.google.com/?q=${la},${ln}">${Number(la).toFixed(5)}, ${Number(ln).toFixed(5)}</a>`:'—';
+ const rows=evs.map(e=>`<tr><td>${fdt(e.at)}<br><small>${new Date(e.at).toISOString()}</small></td><td><b>${esc(kn(e.kind))}</b><br>${esc(e.note)}</td><td>${ml(e.lat,e.lng)}${e.acc?' ±'+Math.round(e.acc)+' m':''}</td>
+  <td>${e.photos||0}${e.mail_id?'<br><small>'+t('r_id')+': '+esc(e.mail_id)+'</small>':''}${thOf(null,e.id).map(x=>`<br><img src="${esc(x.url)}" alt="">`).join('')}</td></tr>`).join('');
+ const extra=evId==null?thOf(devId).filter(x=>!evs.some(e=>e.id===x.event_ref)):[];
+ const html=`<!doctype html><html lang="${L}"><head><meta charset="utf-8"><title>SafeEye – ${esc(t('r_title'))}</title><style>
+ body{font-family:system-ui,"Hind Siliguri","Noto Sans Bengali","Noto Sans Devanagari",Arial,sans-serif;color:#111;margin:24px;font-size:14px}h1{font-size:20px;margin:0 0 4px}
+ table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #999;padding:6px;vertical-align:top;text-align:left}th{background:#eee}
+ img{width:120px;max-height:160px;object-fit:cover;margin-top:4px;border:1px solid #999}.box{border:2px solid #b91c1c;padding:8px;margin:12px 0}
+ .np{margin:10px 0}@media print{.np{display:none}}</style></head><body>
+ <div class="np"><button onclick="print()" style="font-size:16px;padding:10px 16px">${esc(t('r_print'))}</button></div>
+ <h1>${esc(t('r_title'))}</h1><small>SafeEye – Chor Pakad · ${esc(t('r_made'))} ${fdt(new Date())}</small>
+ <table><tr><th>${esc(t('r_owner'))}</th><td>${esc(own)||'____________________'}</td></tr><tr><th>${esc(t('r_mobile'))}</th><td>${esc(mob)||'____________________'}</td></tr>
+ <tr><th>${esc(t('r_phone'))}</th><td>${esc(d.name)}${d.nickname?' ('+esc(d.nickname)+')':''}</td></tr><tr><th>${esc(t('r_devid'))}</th><td>${esc(d.device_id)} · SafeEye v${esc(d.app_ver)}</td></tr>
+ <tr><th>IMEI 1</th><td>____________________________ <small>${esc(t('r_imei'))}</small></td></tr><tr><th>IMEI 2</th><td>____________________________</td></tr>
+ <tr><th>${esc(t('r_last'))}</th><td>${ml(d.lat,d.lng)}${d.loc_at?' · '+fdt(d.loc_at):''}${d.acc?' · ±'+Math.round(d.acc)+' m':''}</td></tr>
+ <tr><th>${esc(t('r_seen'))}</th><td>${d.last_seen?fdt(d.last_seen):'—'}${d.battery!=null?' · '+esc(t('bat'))+' '+d.battery+'%':''}</td></tr></table>
+ <h2 style="font-size:16px">${esc(t('r_alerts'))}</h2>${evs.length?`<table><tr><th>${esc(t('r_time'))}</th><th>${esc(t('r_event'))}</th><th>${esc(t('r_loc'))}</th><th>${esc(t('r_photos'))}</th></tr>${rows}</table>`:`<p>${esc(t('r_none'))}</p>`}
+ ${extra.length?extra.map(x=>`<img src="${esc(x.url)}" alt="">`).join(' '):''}<p><small>${esc(t('r_gm'))}</small></p>
+ <div class="box">${esc(t('r_ss'))}</div><p>${esc(t('r_police'))}</p><p style="margin-top:36px">${esc(t('r_sign'))}</p></body></html>`;
+ const w=window.open('','_blank');if(!w)return toast(t('popup'));w.document.open();w.document.write(html);w.document.close();
+ const go=()=>{try{w.focus();w.print()}catch(e){}};const im=[...w.document.images];let n=im.filter(i=>!i.complete).length;
+ if(!n)setTimeout(go,300);else{const f=()=>{if(--n<=0)setTimeout(go,200)};im.forEach(i=>{if(!i.complete){i.onload=f;i.onerror=f}});setTimeout(go,8000)}}
 async function cmd(dev,c){if(c==='siren'&&!confirm(t('cs')))return;if(c==='lock'&&!confirm(t('cl')))return;
  try{const j=await rpc('se_web_cmd',{p_token:TOK,p_device:dev,p_cmd:c});if(!j.ok)return toast(j.code==='RATE_LIMIT'?t('rate'):j.code==='SESSION'?t('wrong'):j.code);toast(j.dup?t('dup'):t('sent'));load()}catch(e){toast(t('net'))}}
 async function dev(id,a){let name='';if(a==='rename'){const d=D.devices.find(x=>x.id===id);name=prompt(t('renq'),d.nickname||'');if(name===null)return}else if(!confirm(t('remq')))return;
@@ -151,11 +201,13 @@ function render(){if(!D){return TOK?load():loginView()}
    <iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bb}&layer=mapnik&marker=${d.lat},${d.lng}"></iframe>`:`<span class="muted">${t('noloc')}</span>`}</div>
   <div class="grid" style="margin-top:10px"><button class="r" onclick="cmd('${d.id}','siren')">${t('siren')}</button><button class="o" onclick="cmd('${d.id}','stop_siren')">${t('stop')}</button>
   <button onclick="cmd('${d.id}','lock')">${t('lock')}</button><button onclick="cmd('${d.id}','locate')">${t('locate')}</button><button class="o" style="grid-column:1/3" onclick="cmd('${d.id}','photo')">${t('photo')}</button></div>
-  <div class="row" style="margin-top:8px"><button class="s o" onclick="dev('${d.id}','rename')">✏ ${t('rename')}</button><button class="s o" onclick="dev('${d.id}','remove')">🗑 ${t('remove')}</button></div></div>`}).join('')
+  ${thOf(d.id).length?`<div style="margin-top:10px"><b>${t('gal')}</b>${thHtml(thOf(d.id).slice(0,10),'gal')}<div class="muted">${t('big')}</div></div>`:''}
+  <div class="row" style="margin-top:8px"><button class="s" onclick="pdf('${d.id}')">${t('pdf')}</button><button class="s o" onclick="dev('${d.id}','rename')">✏ ${t('rename')}</button><button class="s o" onclick="dev('${d.id}','remove')">🗑 ${t('remove')}</button></div></div>`}).join('')
   +`<p class="muted">${t('family')} (${D.devices.length}/${D.max_devices||5})</p>`;
  const dn=id=>{const d=D.devices.find(x=>x.id===id);return d?esc(d.nickname||d.name):''},multi=D.devices.length>1;
  const cm=D.commands.length?`<div class="card"><h3 style="margin-top:0">${t('cmds')}</h3><table>${D.commands.map(c=>`<tr><td>${esc(t(c.cmd==='stop_siren'?'stop':c.cmd))}${multi?'<br><span class="muted">'+dn(c.device_ref)+'</span>':''}</td><td class="muted">${fdt(c.created_at)}</td><td class="${c.status==='done'?'ok':c.status==='failed'?'bad':'amb'}">${t('st')[c.status]||c.status}${c.result?'<br><span class="muted">'+esc(c.result)+'</span>':''}</td></tr>`).join('')}</table></div>`:'';
- const ev=`<div class="card"><h3 style="margin-top:0">${t('ev')}</h3>${D.events.length?`<table>${D.events.map(e=>`<tr><td><b>${esc(t('kinds')[e.kind]||e.kind)}</b>${multi?' · '+dn(e.device_ref):''}<br><span class="muted">${esc(e.note)}</span></td><td class="muted">${fdt(e.at)}${e.photos?'<br>📷 '+e.photos+' '+t('photos'):''}</td><td>${e.lat!=null?`<a href="https://maps.google.com/?q=${e.lat},${e.lng}" target="_blank" rel="noopener">📍</a>`:''}</td></tr>`).join('')}</table>`:`<p class="muted">${t('noev')}</p>`}</div>`;
+ const ev=`<div class="card"><h3 style="margin-top:0">${t('ev')}</h3>${D.events.length?`<table>${D.events.map(e=>`<tr><td><b>${esc(t('kinds')[e.kind]||e.kind)}</b>${multi?' · '+dn(e.device_ref):''}<br><span class="muted">${esc(e.note)}</span>${thHtml(thOf(null,e.id))}
+  <div class="row">${e.emailed?`<a class="gm" href="${gmUrl(e)}" target="_blank" rel="noopener">${t('gm')}</a>`:''}<button class="s o" style="margin-top:6px" onclick="pdf('${e.device_ref}',${Number(e.id)})">${t('pdf')}</button></div>${e.photos?`<span class="muted">${t('big')}</span>`:''}</td><td class="muted">${fdt(e.at)}${e.photos?'<br>📷 '+e.photos+' '+t('photos'):''}</td><td>${e.lat!=null?`<a href="https://maps.google.com/?q=${e.lat},${e.lng}" target="_blank" rel="noopener">📍</a>`:''}</td></tr>`).join('')}</table>`:`<p class="muted">${t('noev')}</p>`}</div>`;
  $('app').innerHTML=`<h2 style="margin:6px 2px">${t('phones')}</h2>`+devs+cm+ev+`<div class="card muted">${t('note')} <a href="/safeeye/privacy/">${t('priv')}</a><div style="margin-top:10px"><button class="s o" onclick="delAcc()">${t('del')}</button></div></div>`}
 document.documentElement.lang=L;load();
 </script></body></html>
