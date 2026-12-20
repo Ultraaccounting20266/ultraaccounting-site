@@ -40,7 +40,7 @@ async function load(){const s=await SB.rpc('se_owner_stats');if(s.error){$('app'
 function dname(id){const d=DLR.find(x=>x.id===id);return d?d.name:'SK (direct)'}
 function render(){const used=(id,p)=>K.filter(k=>k.dealer_id===id&&k.plan===p&&!k.family_id).length,famUsed=id=>new Set(K.filter(k=>k.dealer_id===id&&k.family_id).map(k=>k.family_id)).size;
  $('app').innerHTML=`<div class="card"><div class="stats"><div class="stat">Keys<b>${ST.keys}</b></div><div class="stat">Active keys<b>${ST.keys_active}</b></div><div class="stat">Web accounts<b>${ST.accounts}</b></div>
- <div class="stat">Phones linked<b>${ST.devices}</b></div><div class="stat">Phones seen 7d<b>${ST.devices_seen_7d}</b></div><div class="stat">SafeEye DB size<b>${(ST.db_bytes_se/1048576).toFixed(2)} MB</b></div></div>
+ <div class="stat">Phones linked<b>${ST.devices}</b></div><div class="stat">Phones seen 7d<b>${ST.devices_seen_7d}</b></div><div class="stat">SafeEye DB size<b>${(ST.db_bytes_se/1048576).toFixed(2)} MB</b></div>${ST.thumbs!=null?`<div class="stat">Photo thumbnails<b>${ST.thumbs} · ${ST.thumbs_mb} MB</b></div>`:''}</div>
  <p class="muted">Offline keys by Device ID: <a href="/safeeye-key/">/safeeye-key/</a> (master key stays on your device). Codes below are activated online and signed by the server key.</p></div>
 
  <div class="card"><h3 style="margin-top:0">Dealers</h3><table><tr><th>Dealer</th><th>Login Gmail</th><th>Yearly used / bought</th><th>Lifetime used / bought</th><th>Family packs used / bought</th><th>Status</th><th></th></tr>
@@ -89,7 +89,7 @@ async function issue(){const dealer=$('o_dealer').value||null,plan=$('o_plan').v
  if(error)return toast('Error: '+error.message);await load();$('newk').innerHTML='<div class="card" style="background:#e3f6ea">'+(data||[]).map(k=>'<code style="font-size:16px">'+esc(k.code)+'</code>').join(' ')+'</div>'}
 async function act(id,a){if(!confirm(a+' this code?'))return;const {error}=await SB.rpc('se_key_action',{p_key_id:id,p_action:a,p_days:365});if(error)return toast('Error: '+error.message);toast('Done – takes effect at the phone\'s next online check (max ~3 days)');load()}
 async function ext(id){const d=parseInt(prompt('Extend by days','365')||'0',10);if(!d)return;const {error}=await SB.rpc('se_key_action',{p_key_id:id,p_action:'extend',p_days:d});if(error)return toast(error.message);load()}
-async function saveSet(k){const v=$('set_'+k).value.trim();if(!/^\d*$/.test(v))return toast('Numbers only');const {error}=await SB.from('se_settings').update({value:v}).eq('key',k);if(error)return toast(error.message);toast('Saved');load()}
+async function saveSet(k){const v=$('set_'+k).value.trim();if(!/^(\d*|true|false)$/.test(v))return toast('Numbers, or true / false');const {error}=await SB.from('se_settings').update({value:v}).eq('key',k);if(error)return toast(error.message);toast('Saved');load()}
 async function resetPw(){const l=$('pw_login').value.trim(),p=$('pw_new').value;if(!l||p.length<6)return toast('Login + password (min 6)');if(!confirm('Set new web password for '+l+'?'))return;
  const {error}=await SB.rpc('se_owner_reset_password',{p_login:l,p_new:p});if(error)return toast(error.message.includes('NO_ACCOUNT')?'No such login':'Error: '+error.message);toast('Password set. Tell the customer.')}
 function wa(id){const k=K.find(x=>x.id===id);const ph=(k.cust_phone||'').replace(/\D/g,'').slice(-10);
