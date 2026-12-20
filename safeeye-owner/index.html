@@ -1,0 +1,101 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SafeEye — Owner Panel</title><link rel="icon" href="/favicon.png">
+<style>
+body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;background:#eef4f1;color:#14302a}
+header{background:#0b5d3b;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}main{max-width:1100px;margin:0 auto;padding:14px}
+.card{background:#fff;border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.07);padding:14px;margin-bottom:14px}
+input,select{font:inherit;padding:8px;border:1px solid #c7d6cf;border-radius:8px;width:100%;box-sizing:border-box}
+button{font:inherit;padding:8px 13px;border:0;border-radius:8px;background:#0f7a4a;color:#fff;cursor:pointer}
+button.o{background:#fff;color:#0f5132;border:1px solid #0f7a4a}button.r{background:#c0392b}button.s{padding:5px 9px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px;border-bottom:1px solid #e3ece8;text-align:left;vertical-align:top}th{background:#f1f7f4}
+.muted{color:#6b7f78;font-size:13px}.on{color:#0f7a4a;font-weight:600}.bad{color:#c0392b;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.stat{background:#f1f7f4;border-radius:10px;padding:10px;font-size:13px}.stat b{display:block;font-size:20px}
+code{background:#f1f7f4;padding:2px 6px;border-radius:6px}
+@media(max-width:760px){.g3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}table{font-size:12px}}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#14302a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
+</style></head><body>
+<header><h1>🛡 SafeEye · Owner Panel</h1><div id="who"></div></header><main id="app"><div class="card">Loading…</div></main><div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// Owner only: the SQL checks ua_is_owner() on every row/RPC, so a non-owner Gmail sees nothing here.
+const SB=supabase.createClient('https://ochdzpcxrhlzloxbnzua.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jaGR6cGN4cmhsemxveGJuenVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0ODMyNDgsImV4cCI6MjEwOTA1OTI0OH0.ydBBoTuNF1qsQMYN0LMS4GZbie98iZ60Bj0et0-jWcw');
+function SV(k,d){const x=(typeof SET!=='undefined'&&SET||[]).find(r=>r.key===k);return x&&x.value!==''?x.value:d}
+const RATE={yearly:150,lifetime:350,family:799},DL='https://ultraaccounting-software.onrender.com/safeeye/';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',4000)}
+const M3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fd(d){if(!d)return '—';const a=new Date(d.length<=10?d+'T00:00:00':d);return String(a.getDate()).padStart(2,'0')+'-'+M3[a.getMonth()]+'-'+a.getFullYear()}
+let DLR=[],K=[],ST={},Q='',FD='',SET=[];
+async function init(){const {data:{session}}=await SB.auth.getSession();if(!session)return loginView();
+ $('who').innerHTML='<span style="font-size:13px">'+esc(session.user.email)+'</span> <button class="o s" onclick="SB.auth.signOut().then(()=>location.reload())">Logout</button>';load()}
+function loginView(){$('app').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h2 style="margin-top:0">Owner login</h2><input id="em" type="email" placeholder="owner Gmail">
+<div style="margin-top:10px"><button onclick="sendLink()">Send login link</button></div></div>`}
+async function sendLink(){const e=$('em').value.trim().toLowerCase();if(!e)return;const {error}=await SB.auth.signInWithOtp({email:e,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname}});toast(error?'Error: '+error.message:'Link sent. Check Gmail.')}
+async function load(){const s=await SB.rpc('se_owner_stats');if(s.error){$('app').innerHTML='<div class="card bad">Not the owner account ('+esc(s.error.message)+')</div>';return}ST=s.data;
+ DLR=(await SB.from('se_dealers').select('*').order('created_at')).data||[];
+ K=(await SB.from('se_keys').select('*').order('created_at',{ascending:false}).limit(5000)).data||[];
+ SET=(await SB.from('se_settings').select('*').order('key')).data||[];render()}
+function dname(id){const d=DLR.find(x=>x.id===id);return d?d.name:'SK (direct)'}
+function render(){const used=(id,p)=>K.filter(k=>k.dealer_id===id&&k.plan===p&&!k.family_id).length,famUsed=id=>new Set(K.filter(k=>k.dealer_id===id&&k.family_id).map(k=>k.family_id)).size;
+ $('app').innerHTML=`<div class="card"><div class="stats"><div class="stat">Keys<b>${ST.keys}</b></div><div class="stat">Active keys<b>${ST.keys_active}</b></div><div class="stat">Web accounts<b>${ST.accounts}</b></div>
+ <div class="stat">Phones linked<b>${ST.devices}</b></div><div class="stat">Phones seen 7d<b>${ST.devices_seen_7d}</b></div><div class="stat">SafeEye DB size<b>${(ST.db_bytes_se/1048576).toFixed(2)} MB</b></div></div>
+ <p class="muted">Offline keys by Device ID: <a href="/safeeye-key/">/safeeye-key/</a> (master key stays on your device). Codes below are activated online and signed by the server key.</p></div>
+
+ <div class="card"><h3 style="margin-top:0">Dealers</h3><table><tr><th>Dealer</th><th>Login Gmail</th><th>Yearly used / bought</th><th>Lifetime used / bought</th><th>Family packs used / bought</th><th>Status</th><th></th></tr>
+ ${DLR.map(d=>`<tr><td><b>${esc(d.name)}</b><br><span class="muted">${esc(d.phone)} ${esc(d.place)}</span></td><td>${esc(d.email)||'—'}</td>
+ <td>${used(d.id,'yearly')} / ${d.yearly_quota}</td><td>${used(d.id,'lifetime')} / ${d.lifetime_quota}</td><td>${famUsed(d.id)} / ${d.family_quota||0}</td><td>${d.active?'<span class="on">Active</span>':'<span class="bad">Blocked</span>'}</td>
+ <td><div class="row"><button class="s" onclick="topup('${d.id}')">+ Quota (UPI received)</button><button class="s o" onclick="editD('${d.id}')">Edit</button><button class="s ${d.active?'r':''}" onclick="blk('${d.id}',${!d.active})">${d.active?'Block':'Unblock'}</button></div></td></tr>`).join('')||'<tr><td colspan=7 class="muted">No dealers yet</td></tr>'}</table>
+ <h4>Add dealer</h4><div class="g3"><input id="d_name" placeholder="Shop / dealer name"><input id="d_phone" placeholder="Mobile"><input id="d_email" placeholder="Login Gmail (lowercase)"><input id="d_place" placeholder="Place"><input id="d_notes" placeholder="Notes"><button onclick="addD()">Add dealer</button></div>
+ <p class="muted">Dealer rate: Yearly ₹${RATE.yearly}/key · Lifetime ₹${RATE.lifetime}/key · Family Pack ₹${RATE.family}/pack (3 lifetime codes) · minimum ${SV('dealer_min_keys','10')} keys per top-up (family: ${SV('dealer_min_family_packs','4')} packs). The dealer's Gmail must also exist as a login user (Supabase Auth → Add user, like Slip Saver dealers).</p></div>
+
+ <div class="card"><h3 style="margin-top:0">Make codes directly (your own customers)</h3><div class="g3"><input id="o_name" placeholder="Customer name"><input id="o_phone" placeholder="Mobile"><input id="o_place" placeholder="Place">
+ <select id="o_dealer"><option value="">SK (direct, no quota)</option>${DLR.map(d=>`<option value="${d.id}">for dealer: ${esc(d.name)} (uses his quota)</option>`).join('')}</select>
+ <select id="o_plan"><option value="yearly">Yearly (₹299)</option><option value="lifetime">Lifetime (₹666)</option><option value="family">Family Pack – 3 phones lifetime (₹1,499)</option></select><input id="o_count" type="number" min="1" max="50" value="1"></div>
+ <div class="row" style="margin-top:8px"><button onclick="issue()">Make code(s)</button></div><div id="newk"></div></div>
+
+ <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">All codes</h3><div class="row"><select id="fd" style="max-width:200px" onchange="FD=this.value;tbl()"><option value="">All</option><option value="sk">SK direct</option>${DLR.map(d=>`<option value="${d.id}" ${FD===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
+ <input placeholder="Search code / name / mobile / Device ID" style="max-width:280px" value="${esc(Q)}" oninput="Q=this.value;tbl()"></div></div><div id="tb" style="overflow-x:auto;margin-top:8px"></div></div>
+
+ <div class="card"><h3 style="margin-top:0">Prices & limits (settings)</h3><table>${SET.map(x=>`<tr><td><code>${esc(x.key)}</code><br><span class="muted">${esc(x.note)}</span></td><td><input id="set_${esc(x.key)}" value="${esc(x.value)}" style="max-width:140px"></td><td><button class="s o" onclick="saveSet('${esc(x.key)}')">Save</button></td></tr>`).join('')}</table>
+ <p class="muted">The app pay screen reads prices from safeeye/version.json ("prices"); keep both in step. Dealer rates here are shown to you; dealers see them on their panel text.</p></div>
+ <div class="card"><h3 style="margin-top:0">Customer web login – set new password</h3><div class="row"><input id="pw_login" placeholder="Login ID (mobile)" style="max-width:220px"><input id="pw_new" placeholder="New password (min 6)" style="max-width:220px"><button onclick="resetPw()">Set password</button></div>
+ <p class="muted">Use only after checking the customer on a call / WhatsApp. Customer can also change it inside the app (Web panel → Change web password).</p></div>`;tbl()}
+function tbl(){const q=Q.trim().toLowerCase();const r=K.filter(k=>(!FD||(FD==='sk'?!k.dealer_id:k.dealer_id===FD))&&(!q||[k.code,k.cust_name,k.cust_phone,k.place,k.device_id].join(' ').toLowerCase().includes(q)));
+ $('tb').innerHTML=`<table><tr><th>Code</th><th>Customer</th><th>Dealer</th><th>Plan</th><th>Device ID</th><th>Valid till</th><th>Status</th><th></th></tr>${r.slice(0,400).map(k=>`<tr>
+ <td><code>${esc(k.code)}</code><br><span class="muted">${fd(k.created_at)}</span></td><td>${esc(k.cust_name)||'—'}<br><span class="muted">${esc(k.cust_phone)} ${esc(k.place)}</span></td><td>${esc(dname(k.dealer_id))}</td>
+ <td>${k.family_id?'family':k.plan}</td><td>${k.device_id?esc(k.device_id.slice(0,5)+'-'+k.device_id.slice(5)):'—'}</td><td>${k.valid_until?(k.plan==='lifetime'?'Lifetime':fd(k.valid_until)):'—'}</td>
+ <td>${k.status==='revoked'?'<span class="bad">Revoked</span>':k.status==='active'?'<span class="on">Active</span>':'<span class="muted">New</span>'}</td>
+ <td><div class="row">${k.status==='revoked'?`<button class="s o" onclick="act('${k.id}','unrevoke')">Unrevoke</button>`:`<button class="s r" onclick="act('${k.id}','revoke')">Revoke</button>`}
+ ${k.device_id?`<button class="s o" onclick="act('${k.id}','reset')">Reset phone</button>`:''}${k.plan==='yearly'&&k.valid_until?`<button class="s o" onclick="ext('${k.id}')">Extend</button>`:''}<button class="s o" onclick="wa('${k.id}')">WhatsApp</button></div></td></tr>`).join('')||'<tr><td colspan=8 class="muted">None</td></tr>'}</table>`}
+async function addD(){const name=$('d_name').value.trim();if(!name)return toast('Name');const {error}=await SB.from('se_dealers').insert({name,phone:$('d_phone').value.trim(),email:$('d_email').value.trim().toLowerCase(),place:$('d_place').value.trim(),notes:$('d_notes').value.trim()});
+ if(error)return toast('Error: '+error.message);toast('Dealer added');load()}
+async function editD(id){const d=DLR.find(x=>x.id===id);const name=prompt('Name',d.name);if(name===null)return;const phone=prompt('Mobile',d.phone)??d.phone;const email=prompt('Login Gmail',d.email)??d.email;const notes=prompt('Notes',d.notes)??d.notes;
+ const {error}=await SB.from('se_dealers').update({name,phone,email:email.trim().toLowerCase(),notes}).eq('id',id);if(error)return toast('Error: '+error.message);load()}
+async function blk(id,on){if(!confirm(on?'Unblock dealer?':'Block dealer? He cannot make new codes (existing customers keep working).'))return;const {error}=await SB.from('se_dealers').update({active:on}).eq('id',id);if(error)return toast(error.message);load()}
+async function topup(id){const d=DLR.find(x=>x.id===id);const plan=(prompt('Plan: yearly, lifetime or family','yearly')||'').trim().toLowerCase();if(!['yearly','lifetime','family'].includes(plan))return;
+ const qty=parseInt(prompt(plan==='family'?'How many Family Packs? (min '+SV('dealer_min_family_packs','4')+'; negative = correction)':'How many keys? (min '+SV('dealer_min_keys','10')+'; negative = correction)',plan==='family'?SV('dealer_min_family_packs','4'):SV('dealer_min_keys','10'))||'0',10);if(!qty)return;
+ const amount=parseInt(prompt('Amount received ₹',String(Math.max(0,qty)*RATE[plan]))||'0',10);const ref=prompt('UPI ref / UTR (optional)','')||'';
+ let small=false;if(qty>0&&qty*(plan==='family'?3:1)<10){small=confirm('Less than 10 keys. Allow anyway (special case)?');if(!small)return}
+ if(!confirm(`${d.name}: +${qty} ${plan} keys, ₹${amount} received?`))return;
+ const {error}=await SB.rpc('se_owner_topup',{p_dealer:id,p_plan:plan,p_qty:qty,p_amount:amount,p_upi_ref:ref,p_note:'',p_allow_small:small});if(error)return toast('Error: '+error.message);toast('Quota added');load()}
+async function issue(){const dealer=$('o_dealer').value||null,plan=$('o_plan').value,n=Math.min(50,Math.max(1,parseInt($('o_count').value||'1',10)));
+ if(plan==='family'){if(!confirm(`Make 1 Family Pack (3 codes)${dealer?' on dealer family quota':''}?`))return;
+  const {data,error}=await SB.rpc('se_issue_family',{p_dealer:dealer,p_name:$('o_name').value.trim(),p_phone:$('o_phone').value.trim(),p_place:$('o_place').value.trim(),p_notes:''});
+  if(error)return toast('Error: '+error.message);await load();$('newk').innerHTML='<div class="card" style="background:#e3f6ea">👨‍👩‍👧 '+(data||[]).map(k=>'<code style="font-size:16px">'+esc(k.code)+'</code>').join(' ')+'</div>';return}
+ if(!confirm(`Make ${n} ${plan} code(s)${dealer?' on dealer quota':''}?`))return;
+ const {data,error}=await SB.rpc('se_issue_keys',{p_dealer:dealer,p_plan:plan,p_count:n,p_name:$('o_name').value.trim(),p_phone:$('o_phone').value.trim(),p_place:$('o_place').value.trim(),p_notes:''});
+ if(error)return toast('Error: '+error.message);await load();$('newk').innerHTML='<div class="card" style="background:#e3f6ea">'+(data||[]).map(k=>'<code style="font-size:16px">'+esc(k.code)+'</code>').join(' ')+'</div>'}
+async function act(id,a){if(!confirm(a+' this code?'))return;const {error}=await SB.rpc('se_key_action',{p_key_id:id,p_action:a,p_days:365});if(error)return toast('Error: '+error.message);toast('Done – takes effect at the phone\'s next online check (max ~3 days)');load()}
+async function ext(id){const d=parseInt(prompt('Extend by days','365')||'0',10);if(!d)return;const {error}=await SB.rpc('se_key_action',{p_key_id:id,p_action:'extend',p_days:d});if(error)return toast(error.message);load()}
+async function saveSet(k){const v=$('set_'+k).value.trim();if(!/^\d*$/.test(v))return toast('Numbers only');const {error}=await SB.from('se_settings').update({value:v}).eq('key',k);if(error)return toast(error.message);toast('Saved');load()}
+async function resetPw(){const l=$('pw_login').value.trim(),p=$('pw_new').value;if(!l||p.length<6)return toast('Login + password (min 6)');if(!confirm('Set new web password for '+l+'?'))return;
+ const {error}=await SB.rpc('se_owner_reset_password',{p_login:l,p_new:p});if(error)return toast(error.message.includes('NO_ACCOUNT')?'No such login':'Error: '+error.message);toast('Password set. Tell the customer.')}
+function wa(id){const k=K.find(x=>x.id===id);const ph=(k.cust_phone||'').replace(/\D/g,'').slice(-10);
+ if(k.family_id){const fam=K.filter(x=>x.family_id===k.family_id);const m='SafeEye – Chor Pakad Family Pack ('+fam.length+' phones, lifetime)\n'+fam.map((x,i)=>(i+1)+') '+x.code).join('\n')+`\nApp: ${DL}\nHar phone mein ek code: Licence / Buy → code → Activate. Sab phone ek hi web login se: app → Web panel.`;
+  return window.open('https://wa.me/'+(ph.length===10?'91'+ph:'')+'?text='+encodeURIComponent(m),'_blank')}
+ const m=`SafeEye – Chor Pakad licence code: ${k.code}\nPlan: ${k.plan==='lifetime'?'Lifetime':'1 saal'}\nApp: ${DL}\nApp kholo → Licence / Buy → code daalo → Activate (internet ek baar).`;
+ window.open('https://wa.me/'+(ph.length===10?'91'+ph:'')+'?text='+encodeURIComponent(m),'_blank')}
+SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN')init()});init();
+</script></body></html>
