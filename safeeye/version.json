@@ -1,20 +1,15 @@
 {
-  "versionCode": 13,
-  "versionName": "1.3",
-  "apkUrl": "https://ultraaccounting-software.onrender.com/safeeye/SafeEye-ChorPakad-1.3.apk",
-  "sha256": "1d1212b00ecf216239367dee4c3d6fb2e089edb1803bf94b3a2420b05069df44",
-  "size": 7304965,
+  "versionCode": 14,
+  "versionName": "1.4",
+  "apkUrl": "https://ultraaccounting-software.onrender.com/safeeye/SafeEye-ChorPakad-1.4.apk",
+  "sha256": "e296d3673f187dfb99961a352848b393a938fcc5b0d60604225ef67871cb8f9c",
+  "size": 7313331,
   "minVersion": 0,
   "notes": {
-    "en": "SafeEye 1.3: Aasaan Setup with ticks, Protection Score and Full test, Police Evidence PDF and share, optional web panel (location, siren, lock, photo), dealer codes, fewer permissions. Lifetime now ₹666, new Family Pack (3 phones) ₹1,499. Uninstall protection alerts.",
-    "hi": "SafeEye 1.3: टिक वाला आसान सेटअप, प्रोटेक्शन स्कोर और पूरा टेस्ट, पुलिस सबूत PDF और शेयर, वैकल्पिक वेब पैनल (लोकेशन, सायरन, लॉक, फोटो), डीलर कोड, कम परमिशन। लाइफटाइम अब ₹666, नया फैमिली पैक (3 फोन) ₹1,499। अनइंस्टॉल सुरक्षा अलर्ट।",
-    "bn": "SafeEye 1.3: টিক সহ সহজ সেটআপ, প্রোটেকশন স্কোর ও পুরো টেস্ট, পুলিশ প্রমাণ PDF ও শেয়ার, ঐচ্ছিক ওয়েব প্যানেল (লোকেশন, সাইরেন, লক, ছবি), ডিলার কোড, কম পারমিশন। লাইফটাইম এখন ₹666, নতুন ফ্যামিলি প্যাক (৩টি ফোন) ₹1,499। আনইনস্টল সুরক্ষা অ্যালার্ট।"
+    "en": "SafeEye 1.4: web panel shows small intruder photos (kept 30 days, only for you) and a 'See in Gmail' button for each alert; Police PDF from the web panel even if the phone is gone; optional second alert email (family member's Gmail); tip about Gmail OTP and backup codes.",
+    "hi": "SafeEye 1.4: वेब पैनल में चोर की छोटी फोटो (30 दिन, सिर्फ आपके लिए) और हर अलर्ट पर 'Gmail में देखो' बटन; फोन चोरी होने पर भी वेब पैनल से पुलिस PDF; वैकल्पिक दूसरा अलर्ट ईमेल (घर के सदस्य का Gmail); Gmail OTP और backup codes की टिप।",
+    "bn": "SafeEye 1.4: ওয়েব প্যানেলে চোরের ছোট ছবি (30 দিন, শুধু আপনার জন্য) আর প্রতিটি অ্যালার্টে 'Gmail-এ দেখুন' বোতাম; ফোন চুরি গেলেও ওয়েব প্যানেল থেকে পুলিশ PDF; ঐচ্ছিক দ্বিতীয় অ্যালার্ট ইমেল (পরিবারের কারো Gmail); Gmail OTP আর backup codes-এর টিপ।"
   },
-  "released": "2026-12-20",
-  "prices": {
-    "yearly": "299",
-    "lifetime": "666",
-    "family": "1499",
-    "family_phones": "3"
-  }
+  "released": "2026-12-21",
+  "prices": { "yearly": "299", "lifetime": "666", "family": "1499", "family_phones": "3" }
 }
