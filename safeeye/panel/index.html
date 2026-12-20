@@ -1,0 +1,94 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>SafeEye Web Panel</title><link rel="icon" href="/favicon.png">
+<style>
+body{margin:0;font-family:system-ui,"Hind Siliguri",Segoe UI,Arial,sans-serif;background:#0d1512;color:#e8f2ee}
+header{background:#0b5d3b;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}main{max-width:820px;margin:0 auto;padding:12px}
+.card{background:#16211d;border:1px solid #23463a;border-radius:14px;padding:14px;margin-bottom:12px}
+input{font:inherit;padding:12px;border:1px solid #2c5446;border-radius:10px;width:100%;box-sizing:border-box;background:#0d1512;color:#e8f2ee;margin:4px 0}
+button{font:inherit;padding:12px 14px;border:0;border-radius:10px;background:#22c55e;color:#04140c;font-weight:700;cursor:pointer}
+button.o{background:transparent;color:#86efac;border:1px solid #22c55e}button.r{background:#ef4444;color:#fff}button.s{padding:6px 10px;font-size:13px;font-weight:600}
+button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.muted{color:#9fb5ad;font-size:13px}
+.ok{color:#4ade80;font-weight:700}.bad{color:#f87171;font-weight:700}.amb{color:#fbbf24;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.lang button{padding:6px 10px;font-size:13px;background:#fff;color:#0b5d3b}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;border-bottom:1px solid #23463a;vertical-align:top}
+iframe{width:100%;height:220px;border:0;border-radius:10px;margin-top:8px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#e8f2ee;color:#0d1512;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
+a{color:#86efac}
+</style></head><body>
+<header><h1>🛡 SafeEye – Chor Pakad</h1><div class="row lang"><button onclick="setL('bn')">বাংলা</button><button onclick="setL('hi')">हिंदी</button><button onclick="setL('en')">EN</button><span id="who"></span></div></header>
+<main id="app"></main><div id="msg"></div>
+<script>
+// Static page. Talks only to the SafeEye RPCs on the UltraAccounting Billing Supabase (public anon key; every RPC checks the session).
+const SB='https://ochdzpcxrhlzloxbnzua.supabase.co',AK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9jaGR6cGN4cmhsemxveGJuenVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM0ODMyNDgsImV4cCI6MjEwOTA1OTI0OH0.ydBBoTuNF1qsQMYN0LMS4GZbie98iZ60Bj0et0-jWcw';
+const T={
+en:{login:'Log in',stale:'⚠ No contact for 24 h – protection removed or phone off/offline',admin:'⚠ Device admin OFF – SafeEye may be removed',rename:'Name',renq:'Name for this phone (e.g. Papa, Beta, Shop):',remove:'Remove',remq:'Remove this phone from your login? (it can be added again from the app)',lic:'Licence',family:'Family: add each family phone with the same login ID inside its SafeEye app (Web panel). Each phone needs its own licence.',lid:'Login ID (mobile number)',pw:'Password',lhelp:'Create the login inside the SafeEye app: Home → Web panel. Forgot password? Open the app → Web panel → Change web password.',
+ wrong:'Wrong login ID or password',locked:'Too many wrong tries. Wait 15 minutes.',net:'No internet / server not reachable',out:'Log out',
+ phones:'My phones',on:'Protection ON',off:'Protection OFF',seen:'Last contact',bat:'Battery',loc:'Last location',noloc:'No location yet',map:'Open in Google Maps',
+ siren:'🔊 Siren',stop:'🔇 Stop siren',lock:'🔒 Lock screen',photo:'📷 New photo (to Gmail)',locate:'📍 New location',
+ sent:'Sent. The phone picks it up within about 15 minutes when it has internet.',dup:'Already waiting for the phone.',rate:'Too many requests. Try later.',
+ cs:'Sure? The phone will ring loudly until the app PIN is entered.',cl:'Lock the phone screen now?',
+ cmds:'Requests',ev:'Alerts',noev:'No alerts yet',st:{pending:'waiting',sent:'delivered',done:'done',failed:'failed',expired:'expired'},
+ photos:'photo(s) in your Gmail',del:'Delete my account and data',delq:'Type your password to delete your login, phones and alert list from the server:',deleted:'Deleted.',
+ note:'Photos and recordings are never on this server – they are in your own Gmail. Alerts older than 90 days are deleted automatically.',priv:'Privacy policy',
+ kinds:{ADMIN_DISABLE_REQUEST:'Tried to remove SafeEye',ADMIN_DISABLED:'Device admin turned OFF',WRONG_UNLOCK:'Wrong unlock',SIM_CHANGE:'SIM removed/changed',CHARGER_REMOVED:'Charger removed',POCKET_REMOVED:'Taken out of pocket',SWITCH_OFF_ATTEMPT:'Switch-off attempt',TEST:'Test',REMOTE:'Web panel request'},ago:['just now','min ago','h ago','days ago']},
+hi:{login:'लॉगिन',stale:'⚠ 24 घंटे से संपर्क नहीं – सुरक्षा हटाई गई या फोन बंद/ऑफलाइन',admin:'⚠ डिवाइस एडमिन बंद – SafeEye हटाया जा सकता है',rename:'नाम',renq:'इस फोन का नाम (जैसे पापा, बेटा, दुकान):',remove:'हटाएँ',remq:'इस फोन को अपने लॉगिन से हटाएँ? (ऐप से फिर जोड़ सकते हैं)',lic:'लाइसेंस',family:'फैमिली: हर फैमिली फोन के SafeEye ऐप (वेब पैनल) में यही लॉगिन ID डालें। हर फोन का अपना लाइसेंस चाहिए।',lid:'लॉगिन ID (मोबाइल नंबर)',pw:'पासवर्ड',lhelp:'लॉगिन SafeEye ऐप में बनाएँ: होम → वेब पैनल। पासवर्ड भूल गए? ऐप खोलें → वेब पैनल → वेब पासवर्ड बदलें।',
+ wrong:'गलत लॉगिन ID या पासवर्ड',locked:'बहुत बार गलत। 15 मिनट रुकें।',net:'इंटरनेट नहीं / सर्वर नहीं मिला',out:'लॉगआउट',
+ phones:'मेरे फोन',on:'सुरक्षा चालू',off:'सुरक्षा बंद',seen:'आखिरी संपर्क',bat:'बैटरी',loc:'आखिरी लोकेशन',noloc:'अभी लोकेशन नहीं',map:'Google Maps में खोलें',
+ siren:'🔊 सायरन',stop:'🔇 सायरन बंद',lock:'🔒 स्क्रीन लॉक',photo:'📷 नई फोटो (Gmail पर)',locate:'📍 नई लोकेशन',
+ sent:'भेज दिया। इंटरनेट होने पर फोन लगभग 15 मिनट में लेगा।',dup:'पहले से फोन का इंतज़ार है।',rate:'बहुत ज़्यादा अनुरोध। बाद में कोशिश करें।',
+ cs:'पक्का? ऐप PIN डालने तक फोन ज़ोर से बजेगा।',cl:'अभी फोन की स्क्रीन लॉक करें?',
+ cmds:'अनुरोध',ev:'अलर्ट',noev:'अभी कोई अलर्ट नहीं',st:{pending:'इंतज़ार',sent:'पहुँचा',done:'हो गया',failed:'फेल',expired:'समय खत्म'},
+ photos:'फोटो आपके Gmail में',del:'मेरा अकाउंट और डेटा मिटाएँ',delq:'सर्वर से लॉगिन, फोन और अलर्ट सूची मिटाने के लिए पासवर्ड लिखें:',deleted:'मिटा दिया।',
+ note:'फोटो और रिकॉर्डिंग इस सर्वर पर कभी नहीं – वे आपके अपने Gmail में हैं। 90 दिन से पुराने अलर्ट अपने आप मिटते हैं।',priv:'प्राइवेसी पॉलिसी',
+ kinds:{ADMIN_DISABLE_REQUEST:'SafeEye हटाने की कोशिश',ADMIN_DISABLED:'डिवाइस एडमिन बंद',WRONG_UNLOCK:'गलत अनलॉक',SIM_CHANGE:'SIM निकाला/बदला',CHARGER_REMOVED:'चार्जर निकाला',POCKET_REMOVED:'जेब से निकाला',SWITCH_OFF_ATTEMPT:'बंद करने की कोशिश',TEST:'टेस्ट',REMOTE:'वेब पैनल अनुरोध'},ago:['अभी','मिनट पहले','घंटे पहले','दिन पहले']},
+bn:{login:'লগইন',stale:'⚠ 24 ঘণ্টা কোনো যোগাযোগ নেই – সুরক্ষা সরানো হয়েছে বা ফোন বন্ধ/অফলাইন',admin:'⚠ ডিভাইস অ্যাডমিন বন্ধ – SafeEye সরানো হতে পারে',rename:'নাম',renq:'এই ফোনের নাম (যেমন বাবা, ছেলে, দোকান):',remove:'সরান',remq:'এই ফোনটি আপনার লগইন থেকে সরাবেন? (অ্যাপ থেকে আবার যোগ করা যাবে)',lic:'লাইসেন্স',family:'ফ্যামিলি: পরিবারের প্রতিটি ফোনের SafeEye অ্যাপে (ওয়েব প্যানেল) একই লগইন ID দিন। প্রতিটি ফোনের নিজের লাইসেন্স লাগবে।',lid:'লগইন ID (মোবাইল নম্বর)',pw:'পাসওয়ার্ড',lhelp:'লগইন SafeEye অ্যাপে বানান: হোম → ওয়েব প্যানেল। পাসওয়ার্ড ভুলে গেছেন? অ্যাপ খুলুন → ওয়েব প্যানেল → ওয়েব পাসওয়ার্ড বদলান।',
+ wrong:'ভুল লগইন ID বা পাসওয়ার্ড',locked:'অনেকবার ভুল। 15 মিনিট অপেক্ষা করুন।',net:'ইন্টারনেট নেই / সার্ভার পাওয়া যাচ্ছে না',out:'লগআউট',
+ phones:'আমার ফোন',on:'সুরক্ষা চালু',off:'সুরক্ষা বন্ধ',seen:'শেষ যোগাযোগ',bat:'ব্যাটারি',loc:'শেষ লোকেশন',noloc:'এখনো লোকেশন নেই',map:'Google Maps-এ খুলুন',
+ siren:'🔊 সাইরেন',stop:'🔇 সাইরেন বন্ধ',lock:'🔒 স্ক্রিন লক',photo:'📷 নতুন ছবি (Gmail-এ)',locate:'📍 নতুন লোকেশন',
+ sent:'পাঠানো হয়েছে। ইন্টারনেট থাকলে ফোন প্রায় 15 মিনিটের মধ্যে নেবে।',dup:'আগে থেকেই ফোনের অপেক্ষায় আছে।',rate:'অনেক বেশি অনুরোধ। পরে চেষ্টা করুন।',
+ cs:'নিশ্চিত? অ্যাপ PIN না দেওয়া পর্যন্ত ফোন জোরে বাজবে।',cl:'এখনই ফোনের স্ক্রিন লক করবেন?',
+ cmds:'অনুরোধ',ev:'অ্যালার্ট',noev:'এখনো কোনো অ্যালার্ট নেই',st:{pending:'অপেক্ষায়',sent:'পৌঁছেছে',done:'হয়েছে',failed:'ব্যর্থ',expired:'সময় শেষ'},
+ photos:'ছবি আপনার Gmail-এ',del:'আমার অ্যাকাউন্ট ও তথ্য মুছুন',delq:'সার্ভার থেকে লগইন, ফোন আর অ্যালার্ট তালিকা মুছতে পাসওয়ার্ড লিখুন:',deleted:'মুছে ফেলা হয়েছে।',
+ note:'ছবি আর রেকর্ডিং এই সার্ভারে কখনো থাকে না – সেগুলো আপনার নিজের Gmail-এ। 90 দিনের পুরনো অ্যালার্ট নিজে থেকে মুছে যায়।',priv:'প্রাইভেসি পলিসি',
+ kinds:{ADMIN_DISABLE_REQUEST:'SafeEye সরানোর চেষ্টা',ADMIN_DISABLED:'ডিভাইস অ্যাডমিন বন্ধ',WRONG_UNLOCK:'ভুল আনলক',SIM_CHANGE:'SIM খোলা/বদল',CHARGER_REMOVED:'চার্জার খোলা',POCKET_REMOVED:'পকেট থেকে বের',SWITCH_OFF_ATTEMPT:'বন্ধ করার চেষ্টা',TEST:'টেস্ট',REMOTE:'ওয়েব প্যানেল অনুরোধ'},ago:['এইমাত্র','মিনিট আগে','ঘণ্টা আগে','দিন আগে']}};
+let L=localStorage.getItem('se_lang')||'bn',TOK=localStorage.getItem('se_tok')||'',D=null,timer=null;
+const t=k=>T[L][k],$=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setL(l){L=l;localStorage.setItem('se_lang',l);document.documentElement.lang=l;render()}
+function toast(s){const m=$('msg');m.textContent=s;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',4500)}
+async function rpc(fn,args){const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:AK,Authorization:'Bearer '+AK},body:JSON.stringify(args)});
+ if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function ago(d){if(!d)return '—';const m=(Date.now()-new Date(d))/6e4,a=t('ago');if(m<2)return a[0];if(m<60)return Math.round(m)+' '+a[1];if(m<2880)return Math.round(m/60)+' '+a[2];return Math.round(m/1440)+' '+a[3]}
+function fdt(d){const x=new Date(d);return x.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})}
+function loginView(){$('who').innerHTML='';$('app').innerHTML=`<div class="card" style="max-width:420px;margin:30px auto">
+ <h2 style="margin-top:0">${t('login')}</h2><input id="l" inputmode="tel" placeholder="${t('lid')}" autocomplete="username"><input id="p" type="password" placeholder="${t('pw')}" autocomplete="current-password">
+ <button style="width:100%;margin-top:6px" onclick="login()">${t('login')}</button><p class="muted">${t('lhelp')}</p><p class="muted"><a href="/safeeye/privacy/">${t('priv')}</a></p></div>`}
+async function login(){const l=$('l').value.trim(),p=$('p').value;if(!l||!p)return;try{const j=await rpc('se_login',{p_login:l,p_pass:p});
+ if(!j.ok)return toast(j.code==='LOCKED'?t('locked'):t('wrong'));TOK=j.token;localStorage.setItem('se_tok',TOK);load()}catch(e){toast(t('net'))}}
+async function logout(){try{await rpc('se_web_logout',{p_token:TOK})}catch(e){}TOK='';localStorage.removeItem('se_tok');D=null;clearInterval(timer);loginView()}
+async function load(){if(!TOK)return loginView();try{const j=await rpc('se_web_data',{p_token:TOK});if(!j.ok){TOK='';localStorage.removeItem('se_tok');return loginView()}D=j;render();
+ clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible')load()},60000)}catch(e){toast(t('net'))}}
+async function cmd(dev,c){if(c==='siren'&&!confirm(t('cs')))return;if(c==='lock'&&!confirm(t('cl')))return;
+ try{const j=await rpc('se_web_cmd',{p_token:TOK,p_device:dev,p_cmd:c});if(!j.ok)return toast(j.code==='RATE_LIMIT'?t('rate'):j.code==='SESSION'?t('wrong'):j.code);toast(j.dup?t('dup'):t('sent'));load()}catch(e){toast(t('net'))}}
+async function dev(id,a){let name='';if(a==='rename'){const d=D.devices.find(x=>x.id===id);name=prompt(t('renq'),d.nickname||'');if(name===null)return}else if(!confirm(t('remq')))return;
+ try{const j=await rpc('se_web_device',{p_token:TOK,p_device:id,p_action:a,p_name:name});if(!j.ok)return toast(j.code);load()}catch(e){toast(t('net'))}}
+async function delAcc(){const p=prompt(t('delq'));if(!p)return;try{const j=await rpc('se_web_delete_account',{p_token:TOK,p_pass:p});if(!j.ok)return toast(t('wrong'));toast(t('deleted'));TOK='';localStorage.removeItem('se_tok');loginView()}catch(e){toast(t('net'))}}
+function render(){if(!D){return TOK?load():loginView()}
+ $('who').innerHTML=`<span class="muted" style="color:#d1fae5">${esc(D.login)}</span> <button class="s o" style="color:#fff;border-color:#fff" onclick="logout()">${t('out')}</button>`;
+ const devs=D.devices.map(d=>{const has=d.lat!=null,mp=has?`https://maps.google.com/?q=${d.lat},${d.lng}`:'';
+  const bb=has?`${d.lng-0.006},${d.lat-0.004},${d.lng+0.006},${d.lat+0.004}`:'';
+  return `<div class="card"><div class="row" style="justify-content:space-between"><b style="font-size:17px">📱 ${esc(d.nickname||d.name||'Phone')}${d.nickname?' <span class="muted">('+esc(d.name)+')</span>':''}</b><span class="${d.armed&&!d.stale?'ok':'bad'}">${d.armed&&!d.stale?t('on'):t('off')}</span></div>
+  ${d.stale?`<div class="bad" style="margin:6px 0">${t('stale')}</div>`:''}${d.admin_ok===false?`<div class="bad" style="margin:6px 0">${t('admin')}</div>`:''}
+  <div class="muted">Device ID ${esc(d.device_id.slice(0,5)+'-'+d.device_id.slice(5))} · v${esc(d.app_ver)} · ${t('seen')}: ${ago(d.last_seen)}${d.battery!=null?' · '+t('bat')+' '+d.battery+'%':''}${d.lic?' · '+t('lic')+': '+esc(d.lic):''}</div>
+  <div style="margin-top:8px"><b>${t('loc')}:</b> ${has?`${ago(d.loc_at)} (±${Math.round(d.acc||0)} m) · <a href="${mp}" target="_blank" rel="noopener">${t('map')}</a>
+   <iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bb}&layer=mapnik&marker=${d.lat},${d.lng}"></iframe>`:`<span class="muted">${t('noloc')}</span>`}</div>
+  <div class="grid" style="margin-top:10px"><button class="r" onclick="cmd('${d.id}','siren')">${t('siren')}</button><button class="o" onclick="cmd('${d.id}','stop_siren')">${t('stop')}</button>
+  <button onclick="cmd('${d.id}','lock')">${t('lock')}</button><button onclick="cmd('${d.id}','locate')">${t('locate')}</button><button class="o" style="grid-column:1/3" onclick="cmd('${d.id}','photo')">${t('photo')}</button></div>
+  <div class="row" style="margin-top:8px"><button class="s o" onclick="dev('${d.id}','rename')">✏ ${t('rename')}</button><button class="s o" onclick="dev('${d.id}','remove')">🗑 ${t('remove')}</button></div></div>`}).join('')
+  +`<p class="muted">${t('family')} (${D.devices.length}/${D.max_devices||5})</p>`;
+ const dn=id=>{const d=D.devices.find(x=>x.id===id);return d?esc(d.nickname||d.name):''},multi=D.devices.length>1;
+ const cm=D.commands.length?`<div class="card"><h3 style="margin-top:0">${t('cmds')}</h3><table>${D.commands.map(c=>`<tr><td>${esc(t(c.cmd==='stop_siren'?'stop':c.cmd))}${multi?'<br><span class="muted">'+dn(c.device_ref)+'</span>':''}</td><td class="muted">${fdt(c.created_at)}</td><td class="${c.status==='done'?'ok':c.status==='failed'?'bad':'amb'}">${t('st')[c.status]||c.status}${c.result?'<br><span class="muted">'+esc(c.result)+'</span>':''}</td></tr>`).join('')}</table></div>`:'';
+ const ev=`<div class="card"><h3 style="margin-top:0">${t('ev')}</h3>${D.events.length?`<table>${D.events.map(e=>`<tr><td><b>${esc(t('kinds')[e.kind]||e.kind)}</b>${multi?' · '+dn(e.device_ref):''}<br><span class="muted">${esc(e.note)}</span></td><td class="muted">${fdt(e.at)}${e.photos?'<br>📷 '+e.photos+' '+t('photos'):''}</td><td>${e.lat!=null?`<a href="https://maps.google.com/?q=${e.lat},${e.lng}" target="_blank" rel="noopener">📍</a>`:''}</td></tr>`).join('')}</table>`:`<p class="muted">${t('noev')}</p>`}</div>`;
+ $('app').innerHTML=`<h2 style="margin:6px 2px">${t('phones')}</h2>`+devs+cm+ev+`<div class="card muted">${t('note')} <a href="/safeeye/privacy/">${t('priv')}</a><div style="margin-top:10px"><button class="s o" onclick="delAcc()">${t('del')}</button></div></div>`}
+document.documentElement.lang=L;load();
+</script></body></html>
