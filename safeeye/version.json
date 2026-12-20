@@ -1,14 +1,20 @@
 {
-  "versionCode": 12,
-  "versionName": "1.2",
-  "apkUrl": "https://ultraaccounting-software.onrender.com/safeeye/SafeEye-ChorPakad.apk",
-  "sha256": "a8e5f92180378b3cba8b9ac17e09370d91fde47c750808985072061aeeedd1ce",
-  "size": 7161425,
+  "versionCode": 13,
+  "versionName": "1.3",
+  "apkUrl": "https://ultraaccounting-software.onrender.com/safeeye/SafeEye-ChorPakad-1.3.apk",
+  "sha256": "1d1212b00ecf216239367dee4c3d6fb2e089edb1803bf94b3a2420b05069df44",
+  "size": 7304965,
   "minVersion": 0,
   "notes": {
-    "en": "SafeEye 1.2: 3 front + 2 back photos, 30 s silent recording before the siren, siren pauses 1 min to record the room, siren speaks owner name and address.",
-    "hi": "SafeEye 1.2: 3 सामने + 2 पीछे की फ़ोटो, सायरन से पहले 30 सेकंड चुपचाप रिकॉर्डिंग, सायरन 1 मिनट रुककर आसपास की आवाज़ रिकॉर्ड, सायरन में मालिक का नाम और पता।",
-    "bn": "SafeEye 1.2: সামনের ৩ + পেছনের ২ ছবি, সাইরেনের আগে ৩০ সেকেন্ড চুপচাপ রেকর্ডিং, সাইরেন ১ মিনিট থেমে আশেপাশের শব্দ রেকর্ড, সাইরেনে মালিকের নাম ও ঠিকানা।"
+    "en": "SafeEye 1.3: Aasaan Setup with ticks, Protection Score and Full test, Police Evidence PDF and share, optional web panel (location, siren, lock, photo), dealer codes, fewer permissions. Lifetime now ₹666, new Family Pack (3 phones) ₹1,499. Uninstall protection alerts.",
+    "hi": "SafeEye 1.3: टिक वाला आसान सेटअप, प्रोटेक्शन स्कोर और पूरा टेस्ट, पुलिस सबूत PDF और शेयर, वैकल्पिक वेब पैनल (लोकेशन, सायरन, लॉक, फोटो), डीलर कोड, कम परमिशन। लाइफटाइम अब ₹666, नया फैमिली पैक (3 फोन) ₹1,499। अनइंस्टॉल सुरक्षा अलर्ट।",
+    "bn": "SafeEye 1.3: টিক সহ সহজ সেটআপ, প্রোটেকশন স্কোর ও পুরো টেস্ট, পুলিশ প্রমাণ PDF ও শেয়ার, ঐচ্ছিক ওয়েব প্যানেল (লোকেশন, সাইরেন, লক, ছবি), ডিলার কোড, কম পারমিশন। লাইফটাইম এখন ₹666, নতুন ফ্যামিলি প্যাক (৩টি ফোন) ₹1,499। আনইনস্টল সুরক্ষা অ্যালার্ট।"
   },
-  "released": "2026-12-07"
+  "released": "2026-12-20",
+  "prices": {
+    "yearly": "299",
+    "lifetime": "666",
+    "family": "1499",
+    "family_phones": "3"
+  }
 }
